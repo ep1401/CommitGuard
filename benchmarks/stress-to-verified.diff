@@ -1,0 +1,293 @@
+--- a/eventguard-core/pom.xml
++++ b/eventguard-core/pom.xml
+@@ -7,6 +7,7 @@
+     <relativePath>../pom.xml</relativePath>
+   </parent>
+   <artifactId>eventguard-core</artifactId>
++  <name>EventGuard core</name>
+   <dependencies>
+     <dependency>
+       <groupId>org.junit.jupiter</groupId>
+--- a/eventguard-core/src/test/java/io/github/eventguard/ScenarioTest.java
++++ b/eventguard-core/src/test/java/io/github/eventguard/ScenarioTest.java
+@@ -147,4 +147,47 @@
+         assertTrue(closed);
+         assertThrows(IllegalStateException.class, plan::execute);
+     }
++
++    private static class TwoRecords extends ScenarioTest implements Scenario.Sequence<Integer> {
++        boolean advanced;
++        boolean injected;
++
++        public boolean firstProgress() {
++            return !defect.equals("uncommitted");
++        }
++
++        public String publishNext() {
++            advanced = true;
++            return defect.equals("sameOffset") ? "event" : "second";
++        }
++
++        @Override
++        public Scenario.Death kill() {
++            injected = true;
++            return super.kill();
++        }
++
++        @Override
++        public Scenario.Hit await() throws Exception {
++            if (!advanced) return super.await();
++            return new Scenario.Hit(restarted && !defect.equals("oldProcess") ? "next" : "first",
++                    defect.equals("reprocessed") ? "event" : "second",
++                    defect.equals("sameAttempt") ? "a" : "b", Instant.now());
++        }
++    }
++
++    @ParameterizedTest
++    @CsvSource({"AFTER_OFFSET,uncommitted", "AFTER_OFFSET,oldProcess", "AFTER_OFFSET,reprocessed",
++            "DUPLICATE,uncommitted", "DUPLICATE,sameOffset", "DUPLICATE,sameAttempt"})
++    void noFalseSecondDelivery(Scenario.Experiment experiment, String error) {
++        var trial = new TwoRecords();
++        trial.defect = error;
++        var report = Scenario.run(trial, experiment, state -> state == 1)
++                .verify("unreachable", state -> true).execute();
++        assertEquals(error.equals("uncommitted") ? RECOVERY_TIMEOUT : INFRASTRUCTURE_FAILURE, report.result());
++        assertTrue(report.checks().isEmpty());
++        assertNull(report.replay());
++        assertEquals(experiment == Scenario.Experiment.AFTER_OFFSET && !error.equals("uncommitted"), trial.injected);
++        assertTrue(trial.closed);
++    }
+ }
+--- a/eventguard-hook/pom.xml
++++ b/eventguard-hook/pom.xml
+@@ -7,6 +7,7 @@
+     <relativePath>../pom.xml</relativePath>
+   </parent>
+   <artifactId>eventguard-hook</artifactId>
++  <name>EventGuard hook</name>
+   <dependencies>
+   </dependencies>
+ </project>
+--- a/eventguard-junit/pom.xml
++++ b/eventguard-junit/pom.xml
+@@ -7,7 +7,18 @@
+     <relativePath>../pom.xml</relativePath>
+   </parent>
+   <artifactId>eventguard-junit</artifactId>
++  <name>EventGuard junit</name>
+   <dependencies>
++    <dependency>
++      <groupId>at.yawk.lz4</groupId>
++      <artifactId>lz4-java</artifactId>
++      <scope>runtime</scope>
++    </dependency>
++    <dependency>
++      <groupId>org.xerial.snappy</groupId>
++      <artifactId>snappy-java</artifactId>
++      <scope>runtime</scope>
++    </dependency>
+     <dependency>
+       <groupId>io.github.eventguard</groupId>
+       <artifactId>eventguard-core</artifactId>
+--- a/eventguard-junit/src/test/java/io/github/eventguard/BarrierTest.java
++++ b/eventguard-junit/src/test/java/io/github/eventguard/BarrierTest.java
+@@ -63,4 +63,17 @@
+             assertThrows(java.util.concurrent.ExecutionException.class, () -> gate.await(Duration.ofMillis(10)));
+         }
+     }
++
++    @Test
++    void authenticatedWrongOffsetInvalidatesTheProbe() throws Exception {
++        try (var client = HttpClient.newHttpClient(); var server = new Barrier()) {
++            var gate = server.arm("run", "probe", true, "explicit", Scenario.Experiment.AFTER_OFFSET);
++            var actual = request(server, gate);
++            var wrong = HttpRequest.newBuilder(actual, (key, value) -> true)
++                    .uri(URI.create(actual.uri().toString().replace("/0/1/", "/0/0/"))).build();
++            assertEquals(409, client.send(wrong, HttpResponse.BodyHandlers.discarding()).statusCode());
++            assertTrue(gate.unexpected);
++            assertThrows(java.util.concurrent.ExecutionException.class, () -> gate.await(Duration.ofSeconds(1)));
++        }
++    }
+ }
+--- a/eventguard-spring/pom.xml
++++ b/eventguard-spring/pom.xml
+@@ -7,7 +7,18 @@
+     <relativePath>../pom.xml</relativePath>
+   </parent>
+   <artifactId>eventguard-spring</artifactId>
++  <name>EventGuard spring</name>
+   <dependencies>
++    <dependency>
++      <groupId>at.yawk.lz4</groupId>
++      <artifactId>lz4-java</artifactId>
++      <scope>runtime</scope>
++    </dependency>
++    <dependency>
++      <groupId>org.xerial.snappy</groupId>
++      <artifactId>snappy-java</artifactId>
++      <scope>runtime</scope>
++    </dependency>
+     <dependency>
+       <groupId>io.github.eventguard</groupId>
+       <artifactId>eventguard-hook</artifactId>
+--- a/examples/inventory/pom.xml
++++ b/examples/inventory/pom.xml
+@@ -7,6 +7,9 @@
+     <relativePath>../../pom.xml</relativePath>
+   </parent>
+   <artifactId>inventory</artifactId>
++  <properties>
++    <maven.deploy.skip>true</maven.deploy.skip>
++  </properties>
+   <dependencies>
+     <dependency>
+       <groupId>io.github.eventguard</groupId>
+--- a/examples/payment/pom.xml
++++ b/examples/payment/pom.xml
+@@ -7,6 +7,9 @@
+     <relativePath>../../pom.xml</relativePath>
+   </parent>
+   <artifactId>payment</artifactId>
++  <properties>
++    <maven.deploy.skip>true</maven.deploy.skip>
++  </properties>
+   <dependencies>
+     <dependency>
+       <groupId>io.github.eventguard</groupId>
+--- a/examples/rewards-test/pom.xml
++++ b/examples/rewards-test/pom.xml
+@@ -7,6 +7,9 @@
+     <relativePath>../../pom.xml</relativePath>
+   </parent>
+   <artifactId>rewards-test</artifactId>
++  <properties>
++    <maven.deploy.skip>true</maven.deploy.skip>
++  </properties>
+   <dependencies>
+     <dependency>
+       <groupId>io.github.eventguard</groupId>
+--- a/examples/rewards/pom.xml
++++ b/examples/rewards/pom.xml
+@@ -7,6 +7,9 @@
+     <relativePath>../../pom.xml</relativePath>
+   </parent>
+   <artifactId>rewards</artifactId>
++  <properties>
++    <maven.deploy.skip>true</maven.deploy.skip>
++  </properties>
+   <dependencies>
+     <dependency>
+       <groupId>org.springframework.boot</groupId>
+--- a/integration-tests/pom.xml
++++ b/integration-tests/pom.xml
+@@ -8,6 +8,7 @@
+   </parent>
+   <artifactId>integration-tests</artifactId>
+   <properties>
++    <maven.deploy.skip>true</maven.deploy.skip>
+     <fork.timeout>480</fork.timeout>
+   </properties>
+   <profiles>
+--- a/pom.xml
++++ b/pom.xml
+@@ -10,10 +10,45 @@
+   <artifactId>eventguard-parent</artifactId>
+   <version>0.1.0-poc</version>
+   <packaging>pom</packaging>
++  <name>EventGuard reactor</name>
++  <description>Test-scoped verification of transaction boundaries under process failure</description>
++  <url>https://github.com/ep1401/CommitGuard</url>
++  <licenses>
++    <license>
++      <name>Apache License, Version 2.0</name>
++      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
++      <distribution>repo</distribution>
++    </license>
++  </licenses>
++  <developers>
++    <developer>
++      <name>EventGuard contributors</name>
++      <url>https://github.com/ep1401/CommitGuard/graphs/contributors</url>
++    </developer>
++  </developers>
++  <scm>
++    <connection>scm:git:https://github.com/ep1401/CommitGuard.git</connection>
++    <developerConnection>scm:git:ssh://git@github.com/ep1401/CommitGuard.git</developerConnection>
++    <url>https://github.com/ep1401/CommitGuard</url>
++  </scm>
+   <properties>
+     <junit-jupiter.version>5.14.5</junit-jupiter.version>
+     <java.version>21</java.version>
+   </properties>
++  <dependencyManagement>
++    <dependencies>
++      <dependency>
++        <groupId>at.yawk.lz4</groupId>
++        <artifactId>lz4-java</artifactId>
++        <version>1.11.4</version>
++      </dependency>
++      <dependency>
++        <groupId>org.xerial.snappy</groupId>
++        <artifactId>snappy-java</artifactId>
++        <version>1.1.10.9</version>
++      </dependency>
++    </dependencies>
++  </dependencyManagement>
+   <modules>
+     <module>eventguard-core</module>
+     <module>eventguard-hook</module>
+@@ -25,4 +60,54 @@
+     <module>examples/payment</module>
+     <module>integration-tests</module>
+   </modules>
++  <profiles>
++    <profile>
++      <id>release-files</id>
++      <build>
++        <plugins>
++          <plugin>
++            <groupId>org.apache.maven.plugins</groupId>
++            <artifactId>maven-source-plugin</artifactId>
++            <version>3.3.1</version>
++            <executions>
++              <execution><id>sources</id><goals><goal>jar-no-fork</goal></goals></execution>
++            </executions>
++          </plugin>
++          <plugin>
++            <groupId>org.apache.maven.plugins</groupId>
++            <artifactId>maven-javadoc-plugin</artifactId>
++            <version>3.11.2</version>
++            <executions>
++              <execution><id>javadoc</id><goals><goal>jar</goal></goals></execution>
++            </executions>
++          </plugin>
++        </plugins>
++      </build>
++    </profile>
++    <profile>
++      <id>central-staging</id>
++      <build>
++        <plugins>
++          <plugin>
++            <groupId>org.apache.maven.plugins</groupId>
++            <artifactId>maven-gpg-plugin</artifactId>
++            <version>3.2.7</version>
++            <executions>
++              <execution><id>sign</id><phase>verify</phase><goals><goal>sign</goal></goals></execution>
++            </executions>
++          </plugin>
++          <plugin>
++            <groupId>org.sonatype.central</groupId>
++            <artifactId>central-publishing-maven-plugin</artifactId>
++            <version>0.12.0</version>
++            <extensions>true</extensions>
++            <configuration>
++              <publishingServerId>central</publishingServerId>
++              <autoPublish>false</autoPublish>
++            </configuration>
++          </plugin>
++        </plugins>
++      </build>
++    </profile>
++  </profiles>
+ </project>

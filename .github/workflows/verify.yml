@@ -1,0 +1,39 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Check whitespace
+        run: |
+          if git grep -nE $'[[:blank:]]+$|^ *\t' -- '*.java' '*.xml' '*.properties'; then
+            exit 1
+          fi
+      - run: docker info
+      - run: mvn -B -ntp clean verify
+      - name: Require all sixteen scenario outcomes and crash evidence
+        run: jq -se -f .github/check-reports.jq integration-tests/target/eventguard/*.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eventguard-reports
+          path: |
+            integration-tests/target/eventguard/*.json
+            **/target/surefire-reports/TEST-*.xml
+            integration-tests/target/failsafe-reports/TEST-*.xml
+          if-no-files-found: error
+  dependencies:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
