@@ -1,8 +1,14 @@
-# Phase 4 local verification
+# Phase 4 verification
 
-The final clean Maven build ran December 15, 2026 local time on macOS arm64 with JDK 21 and Docker Desktop 27.3.1. It ran alongside the isolated benchmark. The SHA-256 of the final reactor source manifest was `275d8a1032c855b9d4e1c85b997fa3036bb14cfb9f548192bafd2f8b4e13c8af`. The [stress snapshot](benchmark.md) preceded the compression dependency overrides and seven additional unit tests. All main Java sources and the stress workload were identical.
+The final clean Maven build ran December 15, 2026 local time on macOS arm64 with JDK 21 and Docker Desktop 27.3.1. It ran alongside the isolated benchmark. The SHA-256 of the final reactor source manifest was `275d8a1032c855b9d4e1c85b997fa3036bb14cfb9f548192bafd2f8b4e13c8af`. The [benchmark report](benchmark.md) separates the earlier interrupted snapshot from the run on this manifest. The README quick start also passed on this manifest in 1 min 34 s.
 
-**74 tests passed, zero failures, errors or skips.** Total Maven time was 3 min 20 s. The CI predicate returned true over 16 JSON reports. The manual comparison, direct ownership-loss test and PostgreSQL boundary tests use Failsafe rather than scenario reports. Hosted CI was unavailable.
+**74 tests passed, zero failures, errors or skips.** Total Maven time was 3 min 20 s. The CI predicate returned true over 16 JSON reports. The manual comparison, direct ownership-loss test and PostgreSQL boundary tests use Failsafe rather than scenario reports.
+
+## Hosted verification
+
+[GitHub Actions run 49691812610](https://github.com/ep1401/CommitGuard/actions/runs/49691812610) ran on push to commit `a9ff43aab0db79f6b23d93fc37c64acdbe0d0474` on December 16, 2026 UTC. The Ubuntu verify job completed in 3 min 55 s including setup and artifact upload. The six downloaded XML suites contained the same 74 tests with zero failures, errors or skips. The local jq evidence predicate also accepted all 16 downloaded scenario reports. The dependency review job runs only on pull requests and was skipped. This workflow excludes the opt-in stress and external application exercises.
+
+## Suite coverage
 
 |Suite|Tests|Evidence|
 |---|---:|---|

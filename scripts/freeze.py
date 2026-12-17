@@ -8,6 +8,8 @@ import xml.etree.ElementTree as ET
 dest = Path(sys.argv[1]).resolve()
 dest.mkdir(parents=True, exist_ok=False)
 files = [Path("pom.xml")]
+if "LICENSE" in Path("pom.xml").read_text():
+    files.append(Path("LICENSE"))
 for module in ET.parse("pom.xml").findall(".//{*}modules/{*}module"):
     root = Path(module.text)
     files.append(root / "pom.xml")

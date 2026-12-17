@@ -48,6 +48,17 @@ class ObserverTest {
     }
 
     @Test
+    void rejectsAmbientSynchronizationWithoutTransaction() {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            assertThrows(IllegalStateException.class, () -> invoke(() -> fail("Should reject before dispatch")));
+            assertEquals(0, hits.get());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
     void onlyAfterReturn() {
         invoke(() -> {
             template.executeWithoutResult(status -> assertEquals(0, hits.get()));
@@ -91,6 +102,16 @@ class ObserverTest {
         assertTrue(declarations.async);
         assertTrue(declarations.wrongManager);
         assertFalse(declarations.required);
+    }
+
+    @Test
+    void rejectsServiceOverridesBeforeListenerStartup() {
+        String db = "jdbc:postgresql://db:5432/test";
+        EventGuardAutoConfiguration.requireManagedServices(java.util.List.of("broker:19092"), db);
+        assertThrows(IllegalStateException.class, () -> EventGuardAutoConfiguration.requireManagedServices(
+                java.util.List.of("broker:19092", "external.invalid:9092"), db));
+        assertThrows(IllegalStateException.class, () -> EventGuardAutoConfiguration.requireManagedServices(
+                "broker:19092", db + "?service=other"));
     }
 
     @Test

@@ -53,7 +53,7 @@ final class Broker implements AutoCloseable {
 
     void publish(String run, UUID event, String value, long expected) throws Exception {
         var receipt = producer.send(new ProducerRecord<>(run, 0, event.toString(), value)).get(15, SECONDS);
-        if (receipt.offset() != expected || receipt.partition() != 0) {
+        if (!run.equals(receipt.topic()) || receipt.offset() != expected || receipt.partition() != 0) {
             throw new IllegalStateException("Unexpected Kafka record position");
         }
     }

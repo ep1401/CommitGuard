@@ -13,6 +13,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class ScenarioTest implements Scenario.Trial<Integer> {
+    @Test
+    void configurationIsFrozenDuringExecution() {
+        var scenario = Scenario.afterCommit(this, state -> true);
+        scenario.verify("frozen", state -> {
+            assertThrows(IllegalStateException.class, scenario::execute);
+            assertThrows(IllegalStateException.class, () -> scenario.verify("late", ignored -> false));
+            return true;
+        }).execute().assertPassed();
+    }
+
     String defect = "";
     boolean restarted;
     boolean closed;

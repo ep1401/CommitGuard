@@ -5,22 +5,29 @@ def killed:
   .evidence.beforeKill != null and .evidence.beforeKill == .evidence.afterKill and
   (.offsets | has("beforeKill") and has("afterKill"));
 
+def identifiable:
+  (.instance | type == "string" and length > 0) and
+  (.attempt | type == "string" and length > 0) and
+  (.observed | type == "string" and length > 0);
+
 def initial:
+  (.evidence.checkpoint | identifiable) and (
   (.evidence.checkpoint.record | split("/")) as $r |
-  $r[0] == .scenario and $r[1:3] == ["0","0"] and ($r[3] | length > 0);
+  ($r | length == 4) and $r[0] == .scenario and $r[1:3] == ["0","0"] and ($r[3] | length > 0));
 
 def unadvanced:
   (.offsets.beforeKill == null or .offsets.beforeKill == 0) and
   (.offsets.afterKill == null or .offsets.afterKill == 0);
 
 def replay:
-  .evidence.replay != null and .evidence.secondDelivery == null and
+  (.evidence.replay | identifiable) and .evidence.secondDelivery == null and
   .evidence.checkpoint.instance != .evidence.replay.instance and
   .evidence.checkpoint.record == .evidence.replay.record and
   .evidence.checkpoint.attempt != .evidence.replay.attempt;
 
 def nextRecord:
   (.evidence.secondDelivery.record | split("/")) as $r |
+  (.evidence.secondDelivery | identifiable) and ($r | length == 4) and
   .evidence.replay == null and .offsets.first == 1 and .offsets.recovered == 2 and
   $r[0] == .scenario and $r[1:3] == ["0","1"] and ($r[3] | length > 0) and
   .evidence.checkpoint.attempt != .evidence.secondDelivery.attempt and
@@ -35,7 +42,7 @@ def nextRecord:
      $r[3] == (.evidence.checkpoint.record | split("/")[3]) end);
 
 def confirmed:
-  initial and .timeline.COMPLETE != null and (.evidence.checks | length > 0) and
+  initial and .timeline.COMPLETE != null and (.evidence.checks | type == "object" and length > 0 and all(.[]; type == "boolean")) and
   (if (.mode == "OFFSET" or (.mode | startswith("DUP_"))) then nextRecord
    else killed and unadvanced and replay and .offsets.recovered == 1 and
      (if .mode == "PENDING" then .evidence.experiment == "BEFORE_COMMIT" and

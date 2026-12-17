@@ -88,6 +88,7 @@ public final class Scenario<T> {
     private final Map<Stage, Instant> timeline = new LinkedHashMap<>();
     private Duration timeout = Duration.ofMinutes(3);
     private Duration cleanup = Duration.ofSeconds(20);
+    private boolean claimed;
     private Stage stage = Stage.CREATED;
     private long deadline;
 
@@ -106,14 +107,16 @@ public final class Scenario<T> {
         return new Scenario<>(trial, witness, experiment);
     }
 
-    public Scenario<T> verify(String name, Invariant<T> invariant) {
+    public synchronized Scenario<T> verify(String name, Invariant<T> invariant) {
+        if (claimed) throw new IllegalStateException("Scenario already started");
         if (name.isBlank() || invariants.putIfAbsent(name, Objects.requireNonNull(invariant)) != null) {
             throw new IllegalArgumentException("Provide a unique nonblank invariant name");
         }
         return this;
     }
 
-    public Scenario<T> limits(Duration execution, Duration shutdown) {
+    public synchronized Scenario<T> limits(Duration execution, Duration shutdown) {
+        if (claimed) throw new IllegalStateException("Scenario already started");
         if (execution.toNanos() <= 0 || shutdown.toNanos() < 1_000_000) {
             throw new IllegalArgumentException("Positive execution and at least 1 ms shutdown required");
         }
@@ -208,8 +211,11 @@ public final class Scenario<T> {
 
     /** Returns a classified report. Configuration mistakes fail before any resource is acquired. */
     public Report<T> execute() {
-        if (stage != Stage.CREATED || invariants.isEmpty()) {
-            throw new IllegalStateException("Use a fresh scenario with at least one invariant");
+        synchronized (this) {
+            if (claimed || invariants.isEmpty()) {
+                throw new IllegalStateException("Use a fresh scenario with at least one invariant");
+            }
+            claimed = true;
         }
         var required = new LinkedHashMap<>(invariants);
         var checks = new LinkedHashMap<String, Boolean>();

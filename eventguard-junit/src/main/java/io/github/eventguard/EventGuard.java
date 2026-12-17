@@ -13,7 +13,6 @@ import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
-import org.testcontainers.Testcontainers;
 import org.testcontainers.containers.Network;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -27,6 +26,7 @@ public final class EventGuard implements BeforeAllCallback, AfterAllCallback, Pa
     private Broker broker;
     private Barrier barrier;
     private boolean active;
+    private volatile boolean cleanupFailed;
 
     /** Supply database setup and a report-safe immutable observation. Connections are borrowed. */
     public interface Fixture<T> {
@@ -36,15 +36,17 @@ public final class EventGuard implements BeforeAllCallback, AfterAllCallback, Pa
 
     @Override
     public void beforeAll(ExtensionContext context) throws Exception {
+        LocalDocker.check();
         network = Network.newNetwork();
-        barrier = new Barrier();
-        db = new PostgreSQLContainer("postgres:17.6").withPassword(UUID.randomUUID().toString())
+        barrier = new Barrier(LocalDocker.checkpointAddress(network));
+        db = new PostgreSQLContainer("postgres@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428").withPassword(UUID.randomUUID().toString())
+                .withCreateContainerCmdModifier(LocalDocker::loopback)
                 .withNetwork(network).withNetworkAliases("db");
-        kafka = new KafkaContainer("apache/kafka:4.2.2")
+        kafka = new KafkaContainer("apache/kafka@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f")
+                .withCreateContainerCmdModifier(LocalDocker::loopback)
                 .withNetwork(network).withNetworkAliases("broker").withListener("broker:19092");
         db.start();
         kafka.start();
-        Testcontainers.exposeHostPorts(barrier.port());
         broker = new Broker(kafka.getBootstrapServers());
     }
 
@@ -140,6 +142,7 @@ public final class EventGuard implements BeforeAllCallback, AfterAllCallback, Pa
         /** Negative controls must explicitly declare their expected outcome. */
         public Scenario.Report<T> expect(Scenario.Outcome expected) throws Exception {
             synchronized (EventGuard.this) {
+                if (cleanupFailed) throw new IllegalStateException("Previous trial failed cleanup");
                 if (active) {
                     throw new IllegalStateException("Concurrent trials require separate environments");
                 }
@@ -147,6 +150,7 @@ public final class EventGuard implements BeforeAllCallback, AfterAllCallback, Pa
             }
             try {
                 var report = engine.execute();
+                cleanupFailed = report.cleanupFailure() != null;
                 var data = new LinkedHashMap<String, Object>();
                 data.put("scenario", trial.run);
                 data.put("mode", trial.mode);

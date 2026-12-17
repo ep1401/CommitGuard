@@ -1,9 +1,9 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>io.github.eventguard</groupId>
+    <groupId>io.github.ep1401.eventguard</groupId>
     <artifactId>eventguard-parent</artifactId>
-    <version>0.1.0-poc</version>
+    <version>0.1.0-alpha</version>
     <relativePath>../pom.xml</relativePath>
   </parent>
   <artifactId>integration-tests</artifactId>
@@ -22,13 +22,13 @@
   </profiles>
   <dependencies>
     <dependency>
-      <groupId>io.github.eventguard</groupId>
+      <groupId>io.github.ep1401.eventguard</groupId>
       <artifactId>eventguard-spring</artifactId>
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>io.github.eventguard</groupId>
+      <groupId>io.github.ep1401.eventguard</groupId>
       <artifactId>eventguard-junit</artifactId>
       <version>${project.version}</version>
       <scope>test</scope>

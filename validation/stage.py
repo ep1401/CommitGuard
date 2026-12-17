@@ -19,9 +19,9 @@ pom.write_text(pom.read_text().replace("<module>integration-tests", "<module>ext
 pom = app / "pom.xml"
 pom.write_text(pom.read_text().replace("<java.version>25", "<java.version>21").replace("<dependencies>", """<dependencies>
         <dependency>
-            <groupId>io.github.eventguard</groupId>
+            <groupId>io.github.ep1401.eventguard</groupId>
             <artifactId>eventguard-hook</artifactId>
-            <version>0.1.0-poc</version>
+            <version>0.1.0-alpha</version>
         </dependency>""", 1))
 listener = next((app / "src/main/java").rglob("OrderCreatedEventListener.java"))
 text = listener.read_text().replace('topics = "order.created.v1"', 'topics = "${RUN_ID}", groupId = "${RUN_ID}"')

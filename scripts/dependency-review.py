@@ -8,7 +8,7 @@ packages = set()
 def walk(node):
     if node["scope"] == "test":
         return
-    if node["groupId"] != "io.github.eventguard":
+    if node["groupId"] != "io.github.ep1401.eventguard":
         packages.add((node["groupId"] + ":" + node["artifactId"], node["version"]))
     for child in node.get("children", []):
         walk(child)

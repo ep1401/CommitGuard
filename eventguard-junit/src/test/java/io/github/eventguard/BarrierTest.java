@@ -22,6 +22,24 @@ class BarrierTest {
     }
 
     @Test
+    void lateAuthenticatedDuplicateInvalidatesCompletedGate() throws Exception {
+        try (var client = HttpClient.newHttpClient(); var server = new Barrier()) {
+            var gate = server.arm("group", "event", true);
+            var discard = HttpResponse.BodyHandlers.discarding();
+            assertEquals(204, client.send(request(server, gate), discard).statusCode());
+            gate.await(Duration.ofSeconds(1));
+            assertEquals(409, client.send(request(server, gate), discard).statusCode());
+            assertThrows(IllegalStateException.class, () -> server.retire(gate));
+        }
+    }
+
+    @Test
+    void applicationOutputCannotSupplyArbitraryDiagnostics() {
+        assertNull(DockerTrial.diagnostic("EVENTGUARD_TOKEN secret"));
+        assertEquals("EVENTGUARD_UNSUPPORTED", DockerTrial.diagnostic("EVENTGUARD_UNSUPPORTED secret"));
+    }
+
+    @Test
     void rejectsWrongCredentialAndIgnoresLateCleanup() throws Exception {
         try (var client = HttpClient.newHttpClient(); var server = new Barrier()) {
             var stale = server.arm("group", "event", false);

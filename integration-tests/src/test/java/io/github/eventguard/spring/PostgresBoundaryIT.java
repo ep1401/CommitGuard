@@ -20,15 +20,20 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.kafka.listener.MessageListener;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.containers.Network;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 class PostgresBoundaryIT {
-    private static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:17.6")
-            .withPassword(UUID.randomUUID().toString());
+    private static final Network NETWORK = Network.newNetwork();
+    private static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428")
+            .withNetwork(NETWORK)
+            .withPassword(UUID.randomUUID().toString())
+            .withCreateContainerCmdModifier(io.github.eventguard.TestDocker::loopback);
     private static DriverManagerDataSource source;
 
     @BeforeAll
     static void initialize() {
+        io.github.eventguard.TestDocker.check();
         DB.start();
         source = new DriverManagerDataSource(DB.getJdbcUrl() + "?connectTimeout=5&socketTimeout=5",
                 DB.getUsername(), DB.getPassword());
@@ -37,7 +42,9 @@ class PostgresBoundaryIT {
 
     @AfterAll
     static void cleanup() {
-        DB.close();
+        try (var network = NETWORK; var database = DB) {
+            // Close the client container before its private bridge.
+        }
     }
 
     @ParameterizedTest

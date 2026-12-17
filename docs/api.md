@@ -1,12 +1,12 @@
 # Scenario API
 
-Use JDK 21. Build the reactor from its root with `mvn clean install` for local consumption. Coordinates are provisional. No Central publication has occurred. Use JUnit Jupiter 5.14.5 in your test project and put the extension on the test classpath.
+Use JDK 21. Follow the [isolated installation](alpha/consumer.md) to install the parent and four libraries. Coordinates are provisional. No Central publication has occurred. Use JUnit Jupiter 5.14.5 in your test project and put the extension on the test classpath.
 
 ```xml
 <dependency>
-  <groupId>io.github.eventguard</groupId>
+  <groupId>io.github.ep1401.eventguard</groupId>
   <artifactId>eventguard-junit</artifactId>
-  <version>0.1.0-poc</version>
+  <version>0.1.0-alpha</version>
   <scope>test</scope>
 </dependency>
 ```
@@ -74,7 +74,7 @@ class ReservationIT {
 
 ## Application hook
 
-Include io.github.eventguard:eventguard-hook at the same version only in the dedicated test executable. Copy the [listener configuration](../examples/inventory/src/main/resources/application-eventguard.properties) and enable the eventguard profile only in that executable. On the synchronous listener thread use the following ordering inside the fixture's fatal-error handler.
+Include io.github.ep1401.eventguard:eventguard-hook at the same version only in the dedicated test executable. Copy the [listener configuration](../examples/inventory/src/main/resources/application-eventguard.properties) and enable the eventguard profile only in that executable. On the synchronous listener thread use the following ordering inside the fixture's fatal-error handler.
 
 ```java
 UUID attempt = UUID.randomUUID();

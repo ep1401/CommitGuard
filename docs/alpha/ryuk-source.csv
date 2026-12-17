@@ -1,0 +1,10 @@
+source_module,declared_version,OSV_matches
+github.com/docker/docker,28.3.3+incompatible,GHSA-6m9p-4h64-m6vh GHSA-pxq6-2prw-chj9 GHSA-rg2x-37c3-w2rh GHSA-vp62-88p7-qqf5 GHSA-x86f-5xw2-fm2r GO-2026-4883 GO-2026-4887 GO-2026-5617 GO-2026-5668 GO-2026-5746 GO-2026-7067
+github.com/moby/go-archive,0.1.0,GHSA-hfg8-hc9c-6c3h GO-2026-6253
+github.com/klauspost/compress,1.18.0,GHSA-259r-337f-4rfw GHSA-fpmh-frq8-7rj8 GO-2026-5841 GO-2026-6865
+github.com/moby/sys/user,0.4.0,GHSA-mjcv-p78q-w5fw GO-2026-6686
+go.opentelemetry.io/otel,1.28.0,GO-2026-6975
+go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp,1.28.0,GHSA-8wmf-6v46-5gfg GHSA-w8rr-5gcm-pp58 GO-2026-4985 GO-2026-6505
+go.opentelemetry.io/otel/sdk,1.28.0,GHSA-8wmf-6v46-5gfg GHSA-9h8m-3fm2-qjrq GHSA-hfvc-g4fc-pqhx GHSA-p9f8-wvj8-2fg8 GO-2026-4394 GO-2026-5426 GO-2026-6505 GO-2026-6616
+golang.org/x/net,0.38.0,GHSA-5cv4-jp36-h3mw GO-2026-4440 GO-2026-4441 GO-2026-4918 GO-2026-5025 GO-2026-5026 GO-2026-5027 GO-2026-5028 GO-2026-5029 GO-2026-5030 GO-2026-5942 GO-2026-6603 GO-2026-6610 GO-2026-6611 GO-2026-6612 GO-2026-6617 GO-2026-6860 GO-2026-6866 GO-2026-7051 GO-2026-7052
+golang.org/x/sys,0.31.0,GO-2026-5024

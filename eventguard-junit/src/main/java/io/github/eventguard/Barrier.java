@@ -47,9 +47,18 @@ final class Barrier implements AutoCloseable {
     private Gate active;
 
     Barrier() throws IOException {
-        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 4);
+        this("127.0.0.1");
+    }
+
+    Barrier(String address) throws IOException {
+        server = HttpServer.create(new InetSocketAddress(address, 0), 4);
         server.createContext("/", this::accept);
         server.start();
+    }
+
+    String gateway() {
+        var address = server.getAddress().getAddress();
+        return address.isLoopbackAddress() ? "host-gateway" : address.getHostAddress();
     }
 
     int port() {
@@ -78,7 +87,7 @@ final class Barrier implements AutoCloseable {
     }
 
     synchronized void disarm(Gate owner) {
-        if (active != owner) {
+        if (owner == null || active != owner) {
             return;
         }
         active = null;
@@ -86,6 +95,14 @@ final class Barrier implements AutoCloseable {
             pending.close();
             pending = null;
         }
+    }
+
+    // The final check and retirement must be atomic with respect to accept().
+    synchronized void retire(Gate owner) {
+        if (owner == null) return;
+        if (active != owner) throw new IllegalStateException("Checkpoint ownership changed");
+        disarm(owner);
+        if (owner.unexpected) throw new IllegalStateException("Unexpected authenticated checkpoint");
     }
 
     private synchronized void accept(HttpExchange exchange) throws IOException {
@@ -122,8 +139,8 @@ final class Barrier implements AutoCloseable {
     @Override
     public void close() {
         server.stop(0);
-        if (pending != null) {
-            pending.close();
+        synchronized (this) {
+            disarm(active);
         }
     }
 }

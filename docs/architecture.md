@@ -1,15 +1,15 @@
 # Architecture
 
-A JUnit extension owns a test network, broker, database, HTTP coordinator and clients per class. Trials run sequentially. Give each run its own group, topic, account or SKU and event UUID. A single synchronous listener carries record context directly from poll through TransactionTemplate return. A separate read confirms visibility. For pre-acknowledgement crashes the first exchange is held. For position-based experiments the first call must return before progress can be confirmed. See the [scenario matrix](compatibility.md).
+The [worker policy](alpha/isolation.md) covers the SSH-free gateway, reaper and platform limits. A JUnit extension owns a test network, broker, database, HTTP coordinator and clients per class. Trials run sequentially. Give each run its own group, topic, account or SKU and event UUID. A single synchronous listener carries record context directly from poll through TransactionTemplate return. A separate read confirms visibility. For pre-acknowledgement crashes the first exchange is held. For position-based experiments the first call must return before progress can be confirmed. See the [scenario matrix](compatibility.md).
 
 ```mermaid
 flowchart LR
- J[JUnit and loopback HTTP] -->|Admin and producer| K[Kafka]
+ J[JUnit and authenticated HTTP] -->|Admin and producer| K[Kafka]
  J -->|read only verification| P[Postgres]
  J -->|Docker kill and replace| A[Boot JVM]
  K --> A
  A --> P
- A -->|private port tunnel| J
+ A -->|managed gateway| J
 ```
 
 ```mermaid
@@ -126,7 +126,7 @@ Every active stage may exit early to CLEANING. COMPLETE means verification ran t
 
 |Outcome|Evidence|
 |---|---|
-|PASSED|Confirmed kill and replay, positive recovery, all named checks true, successful close|
+|PASSED|Experiment-specific fault and delivery evidence, positive recovery, all named checks true, successful close|
 |INVARIANT_VIOLATION|Complete verification with at least one false check|
 |CHECKPOINT_UNREACHED|Missing or invalid initial checkpoint|
 |FAULT_NOT_EXECUTED|Injection failed or death evidence missing or mismatched|
@@ -140,18 +140,18 @@ Shared setup exceptions fail JUnit directly before any trial report exists. A fa
 
 ## Wire and lifecycle contract
 
-The driver creates a fresh topic per case. The first produced record must have partition and offset zero. The topic, group and domain key share the run UUID. HTTP POST uses the path below with no payload.
+The driver creates a fresh topic per case. The first produced record must have partition and offset zero. The topic and group share the run UUID. A separate UUID identifies the keyed record. The broker receipt must match the expected topic and position. HTTP POST uses the path below with no payload.
 
 ```text
 /after-commit/{run}/{incarnation}/{topic}/{partition}/{offset}/{event}
 ```
 
-Authorization carries a per-incarnation bearer token. Attempt is a fresh transaction attempt UUID and Observed is the fixture clock instant. The single allowed hit per incarnation gives implicit sequence one. The server validates the exact path and token. Duplicate or stale requests get 409. Original listeners can receive 204 only for position-based experiments. Replacement listeners can receive 204 for the expected replay or probe. A lost response, exception or unexpected return halts the fixture with exit 70, which cannot satisfy the kill check. A blocking request remains open until death or timeout. The adapter closes the exchange at trial teardown. Only the runner invokes Docker.
+Authorization carries a per-incarnation bearer token. Attempt is a fresh transaction attempt UUID and Observed is the fixture clock instant. Each armed gate accepts one hit. Duplicate publication re-arms the same incarnation for offset one. The pending-commit branch uses /before-commit for the original. The server validates the exact path and token. Duplicate or stale requests get 409. Original listeners can receive 204 only for position-based experiments. Replacement listeners can receive 204 for the expected replay or probe. The payment and inventory fixtures treat hook errors as fatal and exit with code 70, which cannot satisfy the kill check. Spring or other listener error handlers may behave differently. A blocking request remains open until death or timeout. The adapter retires the gate atomically after stopping its owner. An authenticated mismatch before retirement invalidates the result. Only the runner invokes Docker.
 
-The app waits up to 60 seconds for the HTTP response with a five-second connect timeout. The adapter uses 45-second observation windows, 500 ms checkpoint waits with liveness checks and 200 ms condition polling. The engine bounds callbacks to 180 seconds total plus 20 seconds for close by default. The example has a 420-second JUnit method limit and a 480-second Failsafe fork limit. Individual Admin RPCs may extend the polling window. Docker calls still rely on daemon timeouts. A Java process is the application container entry point. Successful Docker kill, stopped state, exit 137 and a negative OOM flag together provide death evidence in this trusted environment.
+The app waits up to 60 seconds for the HTTP response with a five-second connect timeout. Blocked paths require confirmed death within 45 seconds of starting publication. The adapter uses 45-second observation windows, 500 ms checkpoint waits with liveness checks and 200 ms condition polling. The engine bounds callbacks to 180 seconds total plus 20 seconds for close by default. The example has a 420-second JUnit method limit and a 480-second Failsafe fork limit. Individual Admin RPCs may extend the polling window. Docker calls still rely on daemon timeouts. A Java process is the application container entry point. Successful Docker kill, stopped state, exit 137 and a negative OOM flag together provide death evidence in this trusted environment.
 
 The safe path uses PostgreSQL conflict handling on the consumer and payment pair. Conflict returns from the transaction callback without mutating the account. The listener still reports the attempt and acknowledges the record. This verifies actual listener replay even when the ledger is unchanged. The unsafe path bypasses only the uniqueness gate.
 
 ## Proof boundaries
 
-Reports cover per-trial stages after shared infrastructure startup. For earlier failures consult Maven and Failsafe. Application logs are not persisted in JSON. The application uses Spring Kafka's default synchronous commits with explicit manual immediate acknowledgement. The poll thread runs the entire callback. A changed container factory or listener error policy requires renewed validation. The driver checks replay before accepting the committed offset. It does not model a second independent consumer or a hostile coordinator client.
+Reports cover per-trial stages after shared infrastructure startup. For earlier failures consult Maven and Failsafe. JSON includes a fixed set of application diagnostic codes and the supplied snapshots. Payment and inventory use explicit manual immediate acknowledgement with synchronous commits. Rewards uses RECORD acknowledgement. The poll thread runs the entire callback. A changed container factory or listener error policy requires renewed validation. In replay experiments the driver requires replay evidence before accepting the recovered position. It does not model a second independent consumer or a hostile coordinator client.

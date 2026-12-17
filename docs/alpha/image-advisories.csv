@@ -1,0 +1,106 @@
+image,severity,package,installed,fix,advisory
+eclipse-temurin:21-jre,HIGH,libc-bin,2.43-2ubuntu2.7,2.43-2ubuntu2.8,CVE-2026-136270
+eclipse-temurin:21-jre,HIGH,libc-gconv-modules-extra,2.43-2ubuntu2.7,2.43-2ubuntu2.8,CVE-2026-136270
+eclipse-temurin:21-jre,HIGH,libc6,2.43-2ubuntu2.7,2.43-2ubuntu2.8,CVE-2026-136270
+eclipse-temurin:21-jre,HIGH,locales,2.43-2ubuntu2.7,2.43-2ubuntu2.8,CVE-2026-136270
+eclipse-temurin:21-jre,HIGH,stdlib,v1.27.3,"1.26.12, 1.27.5",CVE-2026-97044
+eclipse-temurin:21-jre,HIGH,stdlib,v1.27.3,"1.26.12, 1.27.5",CVE-2026-97047
+eclipse-temurin:21-jre,HIGH,stdlib,v1.27.3,"1.26.12, 1.27.5",CVE-2026-97048
+eclipse-temurin:21-jre,HIGH,stdlib,v1.27.3,"1.26.12, 1.27.5",CVE-2026-97049
+eclipse-temurin:21-jre,HIGH,stdlib,v1.27.3,"1.26.12, 1.27.5",CVE-2026-97053
+apache/kafka:4.2.2,CRITICAL,brotli-libs,1.2.0-r1,1.2.1-r0,CVE-2026-111497
+apache/kafka:4.2.2,HIGH,busybox,1.37.0-r31,1.37.0-r32,CVE-2026-140044
+apache/kafka:4.2.2,HIGH,busybox-binsh,1.37.0-r31,1.37.0-r32,CVE-2026-140044
+apache/kafka:4.2.2,HIGH,libcrypto3,3.5.8-r0,3.5.10-r0,CVE-2026-107494
+apache/kafka:4.2.2,HIGH,libcrypto3,3.5.8-r0,3.5.9-r2,CVE-2026-124709
+apache/kafka:4.2.2,HIGH,libexpat,2.8.4-r0,2.10.0-r0,CVE-2026-113351
+apache/kafka:4.2.2,HIGH,libexpat,2.8.4-r0,2.10.0-r0,CVE-2026-115506
+apache/kafka:4.2.2,HIGH,libexpat,2.8.4-r0,2.10.0-r0,CVE-2026-117610
+apache/kafka:4.2.2,HIGH,libexpat,2.8.4-r0,2.10.0-r0,CVE-2026-118370
+apache/kafka:4.2.2,HIGH,libexpat,2.8.4-r0,2.9.0-r0,CVE-2026-77214
+apache/kafka:4.2.2,HIGH,libexpat,2.8.4-r0,2.8.5-r0,CVE-2026-93990
+apache/kafka:4.2.2,HIGH,libfontenc,1.1.9-r0,1.1.10-r0,CVE-2026-109908
+apache/kafka:4.2.2,HIGH,libssl3,3.5.8-r0,3.5.10-r0,CVE-2026-107494
+apache/kafka:4.2.2,HIGH,libssl3,3.5.8-r0,3.5.9-r2,CVE-2026-124709
+apache/kafka:4.2.2,HIGH,musl,1.2.6-r2,1.2.6-r3,CVE-2026-107891
+apache/kafka:4.2.2,HIGH,musl-utils,1.2.6-r2,1.2.6-r3,CVE-2026-107891
+apache/kafka:4.2.2,HIGH,openssl,3.5.8-r0,3.5.10-r0,CVE-2026-107494
+apache/kafka:4.2.2,HIGH,openssl,3.5.8-r0,3.5.9-r2,CVE-2026-124709
+apache/kafka:4.2.2,HIGH,sqlite-libs,3.53.4-r0,3.54.1-r0,CVE-2026-119373
+apache/kafka:4.2.2,HIGH,sqlite-libs,3.53.4-r0,3.54.1-r0,CVE-2026-119374
+apache/kafka:4.2.2,HIGH,sqlite-libs,3.53.4-r0,3.54.1-r0,CVE-2026-119379
+apache/kafka:4.2.2,HIGH,sqlite-libs,3.53.4-r0,3.54.1-r1,CVE-2026-119586
+apache/kafka:4.2.2,HIGH,ssl_client,1.37.0-r31,1.37.0-r32,CVE-2026-140044
+apache/kafka:4.2.2,HIGH,zlib,1.3.2-r0,1.3.2-r1,CVE-2026-85091
+apache/kafka:4.2.2,HIGH,at.yawk.lz4:lz4-java,1.11.2,1.11.4,CVE-2026-106451
+apache/kafka:4.2.2,HIGH,com.fasterxml.jackson.core:jackson-core,2.21.6,"2.18.11, 2.21.7, 2.22.3",CVE-2026-89407
+apache/kafka:4.2.2,HIGH,com.fasterxml.jackson.core:jackson-core,2.21.6,"2.21.7, 2.22.3, 2.18.11",CVE-2026-89425
+apache/kafka:4.2.2,HIGH,com.fasterxml.jackson.core:jackson-databind,2.21.6,"2.18.11, 2.21.7, 2.22.3",CVE-2026-91776
+apache/kafka:4.2.2,HIGH,com.fasterxml.jackson.core:jackson-databind,2.21.6,"2.21.7, 2.18.11, 2.22.3",CVE-2026-91777
+apache/kafka:4.2.2,HIGH,org.xerial.snappy:snappy-java,1.1.10.7,1.1.10.9,CVE-2026-108106
+apache/kafka:4.2.2,HIGH,org.xerial.snappy:snappy-java,1.1.10.7,1.1.10.9,CVE-2026-93451
+postgres:17.12-alpine,CRITICAL,stdlib,v1.24.6,"1.24.13, 1.25.7, 1.26.0-rc.3",CVE-2025-68121
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.24.12, 1.25.6",CVE-2025-61726
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.24.11, 1.25.5",CVE-2025-61729
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.26.10, 1.27.3",CVE-2026-111943
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.8, 1.26.1",CVE-2026-25679
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.11, 1.26.4",CVE-2026-27145
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.9, 1.26.2",CVE-2026-32280
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.9, 1.26.2",CVE-2026-32281
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.9, 1.26.2",CVE-2026-32283
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.10, 1.26.3",CVE-2026-33811
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.10, 1.26.3",CVE-2026-33814
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",CVE-2026-33818
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.10, 1.26.3",CVE-2026-39820
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",CVE-2026-39821
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.12, 1.26.5, 1.27.0-rc.2",CVE-2026-39822
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.10, 1.26.3",CVE-2026-39836
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.10, 1.26.3",CVE-2026-42499
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.11, 1.26.4",CVE-2026-42504
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",CVE-2026-56853
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",CVE-2026-56858
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",CVE-2026-56859
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",CVE-2026-56860
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",CVE-2026-56862
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.26.9, 1.27.2",CVE-2026-78667
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.26.9, 1.27.2",CVE-2026-78669
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.26.9, 1.27.2",CVE-2026-97031
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.26.12, 1.27.5",CVE-2026-97044
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.26.12, 1.27.5",CVE-2026-97047
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.26.12, 1.27.5",CVE-2026-97048
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.26.12, 1.27.5",CVE-2026-97049
+postgres:17.12-alpine,HIGH,stdlib,v1.24.6,"1.26.12, 1.27.5",CVE-2026-97053
+testcontainers/sshd:1.3.0,HIGH,busybox,1.37.0-r12,1.37.0-r15,CVE-2026-140044
+testcontainers/sshd:1.3.0,HIGH,busybox-binsh,1.37.0-r12,1.37.0-r15,CVE-2026-140044
+testcontainers/sshd:1.3.0,CRITICAL,libcrypto3,3.3.3-r0,3.3.7-r0,CVE-2026-31789
+testcontainers/sshd:1.3.0,HIGH,libcrypto3,3.3.3-r0,3.3.6-r0,CVE-2025-15467
+testcontainers/sshd:1.3.0,HIGH,libcrypto3,3.3.3-r0,3.3.6-r0,CVE-2025-69421
+testcontainers/sshd:1.3.0,HIGH,libcrypto3,3.3.3-r0,3.3.7-r0,CVE-2026-28387
+testcontainers/sshd:1.3.0,HIGH,libcrypto3,3.3.3-r0,3.3.7-r0,CVE-2026-28388
+testcontainers/sshd:1.3.0,HIGH,libcrypto3,3.3.3-r0,3.3.7-r0,CVE-2026-28389
+testcontainers/sshd:1.3.0,HIGH,libcrypto3,3.3.3-r0,3.3.7-r0,CVE-2026-28390
+testcontainers/sshd:1.3.0,HIGH,libcrypto3,3.3.3-r0,3.3.7-r1,CVE-2026-45447
+testcontainers/sshd:1.3.0,HIGH,libcrypto3,3.3.3-r0,3.3.7-r2,CVE-2026-84782
+testcontainers/sshd:1.3.0,CRITICAL,libssl3,3.3.3-r0,3.3.7-r0,CVE-2026-31789
+testcontainers/sshd:1.3.0,HIGH,libssl3,3.3.3-r0,3.3.6-r0,CVE-2025-15467
+testcontainers/sshd:1.3.0,HIGH,libssl3,3.3.3-r0,3.3.6-r0,CVE-2025-69421
+testcontainers/sshd:1.3.0,HIGH,libssl3,3.3.3-r0,3.3.7-r0,CVE-2026-28387
+testcontainers/sshd:1.3.0,HIGH,libssl3,3.3.3-r0,3.3.7-r0,CVE-2026-28388
+testcontainers/sshd:1.3.0,HIGH,libssl3,3.3.3-r0,3.3.7-r0,CVE-2026-28389
+testcontainers/sshd:1.3.0,HIGH,libssl3,3.3.3-r0,3.3.7-r0,CVE-2026-28390
+testcontainers/sshd:1.3.0,HIGH,libssl3,3.3.3-r0,3.3.7-r1,CVE-2026-45447
+testcontainers/sshd:1.3.0,HIGH,libssl3,3.3.3-r0,3.3.7-r2,CVE-2026-84782
+testcontainers/sshd:1.3.0,HIGH,musl,1.2.5-r9,1.2.5-r12,CVE-2026-107891
+testcontainers/sshd:1.3.0,HIGH,musl,1.2.5-r9,1.2.5-r11,CVE-2026-40200
+testcontainers/sshd:1.3.0,HIGH,musl-utils,1.2.5-r9,1.2.5-r12,CVE-2026-107891
+testcontainers/sshd:1.3.0,HIGH,musl-utils,1.2.5-r9,1.2.5-r11,CVE-2026-40200
+testcontainers/sshd:1.3.0,CRITICAL,openssh,9.9_p2-r0,9.9_p2-r1,CVE-2026-123158
+testcontainers/sshd:1.3.0,CRITICAL,openssh-client-common,9.9_p2-r0,9.9_p2-r1,CVE-2026-123158
+testcontainers/sshd:1.3.0,CRITICAL,openssh-client-default,9.9_p2-r0,9.9_p2-r1,CVE-2026-123158
+testcontainers/sshd:1.3.0,CRITICAL,openssh-keygen,9.9_p2-r0,9.9_p2-r1,CVE-2026-123158
+testcontainers/sshd:1.3.0,CRITICAL,openssh-server,9.9_p2-r0,9.9_p2-r1,CVE-2026-123158
+testcontainers/sshd:1.3.0,CRITICAL,openssh-server-common,9.9_p2-r0,9.9_p2-r1,CVE-2026-123158
+testcontainers/sshd:1.3.0,CRITICAL,openssh-sftp-server,9.9_p2-r0,9.9_p2-r1,CVE-2026-123158
+testcontainers/sshd:1.3.0,HIGH,ssl_client,1.37.0-r12,1.37.0-r15,CVE-2026-140044
+testcontainers/sshd:1.3.0,HIGH,zlib,1.3.1-r2,1.3.2-r0,CVE-2026-22184
+testcontainers/sshd:1.3.0,HIGH,zlib,1.3.1-r2,1.3.2-r1,CVE-2026-85091

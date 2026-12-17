@@ -58,7 +58,8 @@ final class CommitObserver implements TransactionExecutionListener, MethodInterc
             return invocation.proceed();
         }
         if (!(invocation.getArguments()[0] instanceof ConsumerRecord<?, ?> record)
-                || !entered.compareAndSet(false, true) || TransactionSynchronizationManager.isActualTransactionActive()) {
+                || !entered.compareAndSet(false, true) || TransactionSynchronizationManager.isActualTransactionActive()
+                || TransactionSynchronizationManager.isSynchronizationActive()) {
             throw new IllegalStateException("EventGuard requires a single record outside any ambient transaction");
         }
         var attempt = new Attempt();
@@ -66,7 +67,8 @@ final class CommitObserver implements TransactionExecutionListener, MethodInterc
         try {
             Object result = invocation.proceed();
             if (attempt.invalid || attempt.begins != 1 || !attempt.committed || !attempt.completed
-                    || TransactionSynchronizationManager.isActualTransactionActive()) {
+                    || TransactionSynchronizationManager.isActualTransactionActive()
+                    || TransactionSynchronizationManager.isSynchronizationActive()) {
                 throw new IllegalStateException("EventGuard needs exactly one synchronized JDBC commit on this thread");
             }
             sink.checkpoint(record, attempt.id);

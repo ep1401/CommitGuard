@@ -2,9 +2,11 @@
 
 Use automatic observation for a single synchronous Spring Kafka RECORD listener backed by one Spring-managed JDBC transaction. Verify that the application already uses that model. Keep the [explicit checkpoint](api.md#application-hook) when the application acknowledges manually. Do not change transaction or acknowledgement semantics to satisfy preflight.
 
+The automatic path checks that the configured JDBC URL is `jdbc:postgresql://db:5432/test` and the consumer bootstrap list contains only `broker:19092`. Do not add endpoint overrides. See [isolation limits](alpha/security.md#test-isolation), including migrations that can run before listener checks.
+
 ## Package a test executable
 
-1. Put `io.github.eventguard:eventguard-spring:0.1.0-poc` on the classpath of a dedicated test executable. Keep the production module independent. Run `mvn clean install` from this repository to install the provisional artifacts locally. The driver uses eventguard-junit in test scope.
+1. Put `io.github.ep1401.eventguard:eventguard-spring:0.1.0-alpha` on the classpath of a dedicated test executable. Keep the production module independent. Use the [standalone installation instructions](alpha/consumer.md) to install the provisional artifacts locally. The driver uses eventguard-junit in test scope.
 2. Package the ordinary main class and test dependencies into an executable Boot jar. Configure the test profile to bind the application's topic and consumer group to `${RUN_ID}`. EventGuard supplies the broker, JDBC connection, per-process token and test settings. Use [the example configuration](../examples/rewards-test/src/main/resources/application-eventguard.properties) as a reference. Keep settings that determine commit ordering consistent with the real application.
 3. Implement the [SQL fixture](../integration-tests/src/test/java/io/github/eventguard/Points.java). Seed only disposable state and use the supplied UUID key to identify the effect. Return a report-safe immutable observation.
 4. Register the JUnit extension and use the same application descriptor across sequential scenarios. Invoke the test under Failsafe after the example jar has been packaged.
@@ -31,7 +33,7 @@ The [rewards application](../examples/rewards/src/main/java/shop) starts normall
 
 |Check|Supported automatic path|Action for other configurations|
 |---|---|---|
-|Activation|Dedicated test jar, eventguard profile, explicit flag, managed tunnel URL, role and UUID credentials|Disabled without profile or opt-in. Production profiles prod and production disable registration. Invalid managed environment fails startup.|
+|Activation|Dedicated test jar, eventguard profile, explicit flag, managed checkpoint URL, role and UUID credentials|Disabled without profile or opt-in. Production profiles prod and production disable registration. Invalid managed environment fails startup.|
 |Kafka|One stopped concurrent container and one factory, isolated group and topic, auto commit explicitly false|Inspect listener overrides and factory properties. Unknown values fail closed.|
 |Acknowledgement|RECORD with synchronous commits|Use an explicit barrier before manual acknowledgement. Batch mode needs another proof.|
 |Execution|One record adapter, concurrency one, no async acknowledgements, replies or detected async services|Move to a separately validated supported model. Arbitrary executor use is outside scope.|

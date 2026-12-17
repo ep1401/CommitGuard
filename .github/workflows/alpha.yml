@@ -1,0 +1,63 @@
+name: Verify alpha candidate
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full approved commit SHA on main
+        required: true
+        type: string
+      confirm:
+        description: Enter verify-0.1.0-alpha to authorize verification only
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'verify-0.1.0-alpha'
+    environment: alpha-review
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - name: Require the reviewed revision
+        env:
+          APPROVED: ${{ inputs.revision }}
+        run: test "$APPROVED" = "$GITHUB_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          overwrite-settings: false
+      - name: Check the approved inputs and run the complete suite
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Verified revision $GITHUB_SHA"
+          mvn -v
+          docker version
+          test "$(uname -m)" = aarch64
+          python3 scripts/freeze.py "$RUNNER_TEMP/reactor"
+          cmp "$RUNNER_TEMP/reactor/manifest.json" docs/alpha/manifest.json
+          while read -r name image; do
+            echo "Preloading $name"
+            docker pull "$image" </dev/null
+          done < docs/alpha/images.txt
+          mvn -B -ntp clean verify
+          python3 scripts/check-evidence.py
+      - name: Install only the candidate and verify the isolated consumer
+        run: |
+          repo="$RUNNER_TEMP/m2"
+          modules=eventguard-core,eventguard-hook,eventguard-junit,eventguard-spring
+          mvn -B -ntp -Dmaven.repo.local="$repo" -Prelease-files -pl "$modules" -am clean install
+          python3 scripts/check-release.py > "$RUNNER_TEMP/first"
+          cp -R validation/consumer "$RUNNER_TEMP/receipts"
+          (cd "$RUNNER_TEMP/receipts" && mvn -B -ntp -Dmaven.repo.local="$repo" clean verify)
+          (cd "$RUNNER_TEMP/reactor" && mvn -B -ntp -Dmaven.repo.local="$repo" -Prelease-files -pl "$modules" -am clean verify)
+          (cd "$RUNNER_TEMP/reactor" && python3 "$GITHUB_WORKSPACE/scripts/check-release.py") > "$RUNNER_TEMP/second"
+          diff -u "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
+          cat "$RUNNER_TEMP/first"
+          # Javadoc output depends on the JDK build. Require the baseline for all other files.
+          diff -u <(grep -v -- '-javadoc.jar$' docs/alpha/SHA256SUMS) <(grep -v -- '-javadoc.jar$' "$RUNNER_TEMP/first")
+          echo "Same-run reproducibility verified for $GITHUB_SHA. Compare Javadoc with the signing baseline." >> "$GITHUB_STEP_SUMMARY"

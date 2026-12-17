@@ -6,11 +6,16 @@
 * Phase 1 paired crash and replay controls with [local measurements](results.md).
 * Phase 2 Java core, JUnit extension, explicit application hook and inventory example. See [verification](phase-2-results.md).
 * Phase 3 opt-in Spring observation, compatibility diagnostics, typed application API, rewards service and manual Testcontainers baseline. See [measurements](phase-3-results.md).
-* Phase 4 automatic unsafe controls, four experiment contracts, real PostgreSQL propagation rejection, [external comparison](external-validation.md), frozen stress runner, packaged library checks and [local verification](phase-4-results.md).
+* Phase 4 automatic unsafe controls, four experiment contracts, real PostgreSQL propagation rejection, [external comparison](external-validation.md), [200 verified crashes](benchmark.md), packaged library checks and [local and hosted verification](phase-4-results.md).
+* Phase 5 [candidate verification](alpha/audit.md), [standalone consumer](alpha/consumer.md), release packaging and contributor guides.
+
+* Phase 5.1 [verified candidate](alpha/verification.md), [security remediation](alpha/security.md), digest pins and production endpoint rejection tests.
+
+* Final candidate [SSH-free worker verification](alpha/isolation.md), restricted Ryuk, runner-exit control and [risk register](alpha/maintainer-decisions.csv).
 
 ## In progress
 
-P0 close [alpha release gates](release.md). Recheck pinned dependencies, capture image digests, confirm artifact names and validate the release candidate on a clean machine.
+P0 close [alpha release gates](release.md). Decide the pending scoped image risks, enable private reporting, confirm naming and have an independent maintainer reproduce the candidate.
 
 ## Planned
 
@@ -20,7 +25,7 @@ P0 close [alpha release gates](release.md). Recheck pinned dependencies, capture
 
 ## Blocked
 
-Hosted verification needs an authorized published branch. Maven publication requires confirmed coordinates and approval. Name collisions require review.
+Maven publication requires confirmed coordinates and approval. Name collisions require review.
 
 ## Deferred
 

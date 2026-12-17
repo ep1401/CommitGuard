@@ -66,6 +66,13 @@ public class EventGuardAutoConfiguration {
         }
     }
 
+    static void requireManagedServices(Object bootstrap, String jdbc) {
+        if (!("broker:19092".equals(bootstrap) || java.util.List.of("broker:19092").equals(bootstrap))
+                || !"jdbc:postgresql://db:5432/test".equals(jdbc)) {
+            throw unsupported("Use only the managed Kafka and PostgreSQL endpoints");
+        }
+    }
+
     private static IllegalStateException unsupported(String reason) {
         System.err.println("EVENTGUARD_UNSUPPORTED " + reason);
         return new IllegalStateException("EVENTGUARD_UNSUPPORTED " + reason);
@@ -90,6 +97,9 @@ public class EventGuardAutoConfiguration {
             throw unsupported("Expected one consumer factory");
         }
         var config = factories.values().iterator().next().getConfigurationProperties();
+        Object bootstrap = props.getKafkaConsumerProperties().getOrDefault("bootstrap.servers",
+                config.get("bootstrap.servers"));
+        requireManagedServices(bootstrap, context.getEnvironment().getProperty("spring.datasource.url"));
         Object auto = props.getKafkaConsumerProperties().getOrDefault("enable.auto.commit", config.get("enable.auto.commit"));
         var managers = context.getBeansOfType(TransactionManager.class);
         var sources = context.getBeansOfType(DataSource.class);

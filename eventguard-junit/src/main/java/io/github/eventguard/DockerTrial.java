@@ -16,7 +16,7 @@ import org.testcontainers.utility.MountableFile;
 
 /** Has no API accepting an external container ID, Docker command or service endpoint. */
 final class DockerTrial<T> implements Scenario.Sequence<T> {
-    static final String JAVA = "eclipse-temurin:21-jre";
+    static final String JAVA = "eclipse-temurin@sha256:db4cf61361c5cea7f09b6bbfecfc909f5be488e00f8fb03a17c4426df1e05a25";
     private static final String OWNER = "io.github.eventguard.owner";
     private static final Duration LIMIT = Duration.ofSeconds(45);
     final String run = UUID.randomUUID().toString();
@@ -39,6 +39,7 @@ final class DockerTrial<T> implements Scenario.Sequence<T> {
     private GenericContainer<?> app;
     private Barrier.Gate gate;
     private volatile boolean closed;
+    private long publishedAt;
     private boolean killed;
     private boolean recovered;
 
@@ -74,14 +75,14 @@ final class DockerTrial<T> implements Scenario.Sequence<T> {
         boolean spring = observation == TestApplication.Observation.SPRING;
         UUID key = replay && experiment == Scenario.Experiment.AFTER_OFFSET ? probe : event;
         gate = barrier.arm(run, key.toString(), replay, spring ? "spring" : "explicit", experiment);
-        app = new GenericContainer<>(JAVA).withNetwork(network).withAccessToHost(true)
+        app = new GenericContainer<>(JAVA).withNetwork(network)
+                .withExtraHost("host.testcontainers.internal", barrier.gateway())
                 .withLabel(OWNER, run)
                 .withEnv("EVENTGUARD_ENABLED", Boolean.toString(spring))
                 .withLogConsumer(frame -> {
                     String line = frame.getUtf8String().strip();
-                    if (line.startsWith("EVENTGUARD_") && diagnostics.size() < 12) {
-                        diagnostics.add(line);
-                    }
+                    String diagnostic = diagnostic(line);
+                    if (diagnostic != null && diagnostics.size() < 12) diagnostics.add(diagnostic);
                 })
                 .withCopyFileToContainer(MountableFile.forHostPath(jar.toAbsolutePath()), "/app.jar")
                 .withEnv("SPRING_PROFILES_ACTIVE", "eventguard")
@@ -102,6 +103,14 @@ final class DockerTrial<T> implements Scenario.Sequence<T> {
         return app;
     }
 
+    static String diagnostic(String line) {
+        if (line.equals("EVENTGUARD_UNSUPPORTED Explicitly disable enable.auto.commit")) return line;
+        if (line.startsWith("EVENTGUARD_UNSUPPORTED ")) return "EVENTGUARD_UNSUPPORTED";
+        if (line.equals("EVENTGUARD_COMPATIBLE RECORD JDBC")) return line;
+        if (line.startsWith("EVENTGUARD_WARNING ")) return "EVENTGUARD_WARNING";
+        return null;
+    }
+
     private String launch(boolean replay) {
         var owned = prepare(replay);
         try {
@@ -119,6 +128,7 @@ final class DockerTrial<T> implements Scenario.Sequence<T> {
 
     @Override
     public String publish() throws Exception {
+        publishedAt = System.nanoTime();
         broker.publish(run, event, value);
         return recordId();
     }
@@ -181,21 +191,32 @@ final class DockerTrial<T> implements Scenario.Sequence<T> {
         }
     }
 
+    // The hook has a 60 s HTTP budget. Bound the interval conservatively
+    // from before publication through independently confirmed process death.
+    private void requireWindow() {
+        if (!experiment.advancesFirst() && System.nanoTime() - publishedAt >= LIMIT.toNanos()) {
+            throw new IllegalStateException("Blocking checkpoint window expired");
+        }
+    }
+
     @Override
-    public Scenario.Death kill() throws Exception {
+    public synchronized Scenario.Death kill() throws Exception {
         if (closed || killed || gate.replay || gate.unexpected || experiment == Scenario.Experiment.DUPLICATE) {
             throw new IllegalStateException("No live original application owned by this trial");
         }
         var docker = app.getDockerClient();
         String id = app.getContainerId();
         var info = docker.inspectContainerCmd(id).exec();
-        if (closed || killed || gate.replay || !run.equals(info.getConfig().getLabels().get(OWNER))
+        if (closed || killed || gate.replay || gate.unexpected || !id.equals(info.getId())
+                || !run.equals(info.getConfig().getLabels().get(OWNER))
                 || !Boolean.TRUE.equals(info.getState().getRunning())) {
             throw new IllegalStateException("Refusing to kill unowned or stopped container");
         }
+        requireWindow();
         docker.killContainerCmd(id).withSignal("SIGKILL").exec();
         until(() -> !app.isRunning());
         var state = docker.inspectContainerCmd(id).exec().getState();
+        requireWindow();
         killed = true;
         return new Scenario.Death(id, state.getExitCodeLong(), !state.getRunning(), state.getOOMKilled());
     }
@@ -203,6 +224,10 @@ final class DockerTrial<T> implements Scenario.Sequence<T> {
     @Override
     public String restart() {
         app.close();
+        synchronized (this) {
+            barrier.retire(gate);
+            gate = null;
+        }
         return launch(true);
     }
 
@@ -255,7 +280,7 @@ final class DockerTrial<T> implements Scenario.Sequence<T> {
                 }
             }
         } finally {
-            barrier.disarm(gate);
+            barrier.retire(gate);
         }
     }
 }

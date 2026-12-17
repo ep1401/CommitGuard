@@ -1,6 +1,8 @@
 # Compatibility and evidence matrix
 
-The local reference stack uses Java 21, Maven 3.9, Boot 4.1.3, Spring Kafka 4.1.3, Spring transactions 7.0.11, JUnit Jupiter 5.14.5, Testcontainers 2.0.5, Kafka 4.2.2, PostgreSQL 17.6 and pgJDBC 42.7.14. Tests ran on local Apple silicon Docker Desktop. Other versions and hosted environments require separate verification.
+The Phase 4 reference stack uses Java 21, Maven 3.9, Boot 4.1.3, Spring Kafka 4.1.3, Spring transactions 7.0.11, JUnit Jupiter 5.14.5, Testcontainers 2.0.5, Kafka 4.2.2, PostgreSQL 17.6 and pgJDBC 42.7.14. The full suite ran on Apple silicon Docker Desktop and [GitHub Actions Ubuntu](phase-4-results.md#hosted-verification). Other versions and environments require separate verification.
+
+The [isolated Linux candidate](alpha/isolation.md) uses the Kafka 4.4.0 broker, 4.2.2 client, PostgreSQL 17.12-alpine and Temurin 21 JRE Noble. The Docker adapter requires a local socket, loopback host and managed service addresses. Remote TCP and SSH daemons are rejected. See [candidate verification](alpha/verification.md) for local coverage. Hosted verification applies to Phase 4.
 
 |Scenario|Supported observation|Independent PostgreSQL evidence|Kafka group position and delivery|Final oracle|
 |---|---|---|---|---|

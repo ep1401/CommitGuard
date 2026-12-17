@@ -1,32 +1,105 @@
-# 0.1.0-alpha readiness checklist
+# 0.1.0-alpha release checklist
 
-**Decision — hold public distribution.** Build coordinates remain 0.1.0-poc. The parent and library artifacts are candidates. No credentials, signing keys, public tags or published artifacts were created.
+**No-go for public distribution.** This local candidate is available for controlled evaluation. Read the [verification](alpha/verification.md), [security assessment](alpha/security.md), [identity recommendation](alpha/identity.md) and [release notes](alpha/notes.md).
 
-## What has been exercised
+## Exercised locally
 
-- [x] Local Java 21 reactor, container controls and [compatibility contract](compatibility.md).
-- [x] Automatic and explicit negative controls plus [external explicit validation](external-validation.md).
-- [x] Local source and Javadoc generation for the four library modules. Address remaining missing-comment and missing-tag warnings before calling the API stable.
-- [x] Direct and transitive Maven runtime license inventory and public OSV review for the four modules. See [dependency notes](dependencies.md).
-- [x] Draft metadata, opt-in signing and Central staging configuration. Examples and integration tests set maven.deploy.skip. The release selection must also exclude them.
+- [x] Full regression suite and all 16 scenario reports on the [frozen reactor](alpha/manifest.json).
+- [x] [Standalone installation](alpha/consumer.md) with an empty Maven repository and protected and unsafe controls.
+- [x] Parent and four library POMs, project and SCM links, license metadata, thin jars, sources and Javadoc. Examples and integration tests are excluded.
+- [x] [Checksum comparison](alpha/SHA256SUMS) across local builds, [CycloneDX inventory](alpha/bom.json), runtime license metadata and vulnerability review.
+- [x] Earlier Phase 5.1 disposable-key rehearsal only. The final candidate remains unsigned.
 
-## Remaining gates
+## Reproduce the candidate
 
-- [ ] Resolve name and ownership. A [Maven Central search](https://central.sonatype.com/search?q=eventguard) returned zero matches in the repository query. An [existing Go project](https://github.com/randodev95/event_guard) uses the name. Search results do not establish trademark clearance. Confirm repository ownership, project name and control of the namespace. The remote ep1401/CommitGuard does not establish ownership of io.github.eventguard.
-- [ ] Confirm the public repository URL, contributor metadata, license notices, private vulnerability reporting route and responsible maintainer. Check SCM metadata for every effective POM before release.
-- [ ] Select 0.1.0-alpha consistently across reactor POMs, dependency examples and the validation staging script. Review the public Report constructor, new enum constants and functional interface changes. No binary compatibility promise is made for unpublished builds.
-- [ ] Tag an immutable candidate after approval. Repeat the full Docker suite and stress profile on that candidate with fixed dependencies. Capture image digests and scan images, plugins and the deployment environment separately.
-- [ ] Verify hosted CI on that exact commit. No branch HEAD or Actions run was available for the configured remote at review time. Neither push nor publication was requested.
-- [ ] Verify signatures, checksums, dependency convergence and consumer installation from a clean local Maven repository. Validate the Central bundle in the authorized account and obtain separate approval for public release.
-
-## Local packaging only
-
-Run from the root. The first command includes the Docker controls. The second only assembles the intended library files and parent.
+Use the [offline worker contract](alpha/isolation.md), a preloaded Maven cache, JDK 21, Maven 3.9, Python 3, jq and Docker. The recorded checksums use JDK 21.0.2 and Maven 3.9.10. Javadoc can vary with JDK patch versions. Compare unsigned files between builds using identical toolchains. Build timestamps are fixed and Javadoc excludes generation timestamps.
 
 ```sh
-mvn clean verify
-jq -se -f .github/check-reports.jq integration-tests/target/eventguard/*.json
-mvn -Prelease-files -pl eventguard-core,eventguard-hook,eventguard-junit,eventguard-spring -am package
+set -e
+work=$(mktemp -d)
+python3 scripts/freeze.py "$work/source"
+cmp "$work/source/manifest.json" docs/alpha/manifest.json
+mvn -o -B -ntp clean verify
+python3 scripts/check-evidence.py
+releaseModules=eventguard-core,eventguard-hook,eventguard-junit,eventguard-spring
+mvn -B -ntp -Prelease-files -pl "$releaseModules" -am clean install
+python3 scripts/check-release.py > "$work/first"
+(cd "$work/source" && mvn -B -ntp -Prelease-files -pl "$releaseModules" -am clean verify)
+checker="$PWD/scripts/check-release.py"
+(cd "$work/source" && python3 "$checker") > "$work/second"
+diff -u "$work/first" "$work/second"
+diff -u docs/alpha/SHA256SUMS "$work/first"
 ```
 
-The separate central-staging profile binds GPG signing at verify and configures the [Central publishing plugin](https://central.sonatype.org/publish/publish-portal-maven/) with server ID central and autoPublish disabled. It is inactive in normal builds and CI. If separately authorized to stage, combine both profiles, restrict the reactor as above and use maintainer-managed credentials outside the repository. A deploy would transfer artifacts externally even with autoPublish disabled. No deployment or signing was attempted. Check [Central requirements](https://central.sonatype.org/publish/requirements/) for POM, sources, Javadoc and signatures.
+Investigate differences before approval. Re-run the [consumer steps](alpha/consumer.md). Rebuild the SBOM with the same module selection and compare component IDs, hashes and relationships. Generation metadata can vary.
+
+```sh
+mvn -B -ntp -Prelease-files -pl "$releaseModules" -am clean package \
+  org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
+  -DincludeTestScope=false -DoutputFormat=json -DincludeBomSerialNumber=false
+```
+
+## Maintainer sequence
+
+### 1. Decide release risk
+
+The architecture and restricted native Linux scope are approved. Review the [prioritized register](alpha/decision-summary.md), including the separate critical decision, the 25 high findings and the unrated reaper advisory. Resolve every remaining row. Record owner, revision, digest, evidence and expiry for any exceptions. Confirm engine patch status, helper provenance limits, licenses, notices and Javadoc warnings. Have another maintainer reproduce the consumer and compare all unsigned hashes. The earlier stress benchmark covers a different revision.
+
+### 2. Confirm identity and reporting
+
+1. Confirm EventGuard branding and the ep1401 account. Sign in to the [Central Portal namespaces page](https://central.sonatype.com/publishing/namespaces) with the intended GitHub identity. Check for verified publishing access to **io.github.ep1401**, covering **io.github.ep1401.eventguard**. Repository ownership alone is insufficient.
+2. If absent, follow [Sonatype namespace verification](https://central.sonatype.org/register/namespace/). Request the personal namespace. If prompted, the account owner creates a temporary public repository named with the portal's verification value, verifies ownership in the portal, then removes only that temporary repository. Never publish a deployment token. Resolve ownership conflicts with Sonatype before proceeding.
+3. Enable and test GitHub private vulnerability reporting under repository security settings. Assign a responder and update [SECURITY.md](../SECURITY.md) when the route works. The public API returned disabled during this review. Any tracked changes require a new approved SHA.
+
+### 3. Verify the exact source on GitHub
+
+1. Record the full reviewed commit from `git rev-parse HEAD` and require an empty `git status --porcelain`. Configure the **alpha-review** environment with required reviewers, restricted to main, without signing or publishing credentials. Confirm availability of the [Ubuntu ARM64 hosted runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+2. Obtain explicit push approval. Push the reviewed branch, review the PR dependency check and normal verification, then confirm the exact main SHA. A merge or squash can change it. Review the resulting tree, checksums and revision before dispatch. Never force-update main or an existing tag.
+3. On GitHub select Actions → Verify alpha candidate → Run workflow → main. Supply the full main SHA as revision and `verify-0.1.0-alpha` as confirm. Review the pending environment request. The [workflow](../.github/workflows/alpha.yml) checks the SHA before checkout and again after checkout. It cannot sign, tag or deploy.
+4. Require a successful job with no skipped checks. Preserve the run URL, head SHA, manifest match, 82 passing regression tests, 16 evidence reports, eight rejected corruptions, both external controls and same-run reproducibility for 17 artifacts. Hosted checks compare the 13 non-Javadoc hashes to the local baseline. Review all four Javadoc hashes against the exact signing toolchain before authorizing signing. The hosted functional run does not establish firewall isolation. Keep the separate [Linux isolation and cleanup evidence](alpha/isolation.md) for the reviewed inputs.
+
+### 4. Authorize signing and tagging
+
+Use the approved SHA in a pristine detached checkout on an isolated signing host. Keep the primary key offline, secure revocation material separately and use an expiring hardware-backed signing subkey with GnuPG agent and interactive pinentry. Confirm the primary and signing fingerprints independently. Publish only the public verification key through a [Central-supported keyserver](https://central.sonatype.org/publish/requirements/gpg/). Verify retrieval from a clean keyring. Never put key material, passphrases or tokens into this checkout, shell history, debug logs or CI.
+
+Run in Bash after setting APPROVED_SHA and SIGNING_FINGERPRINT to the reviewed commit and public signing fingerprint. Preload reviewed build tooling. Use the same JDK and Maven as the recorded checksum build.
+
+```bash
+set -euo pipefail
+test "$(git rev-parse HEAD)" = "${APPROVED_SHA:?}"
+test -z "$(git status --porcelain)"
+releaseModules=eventguard-core,eventguard-hook,eventguard-junit,eventguard-spring
+work=$(mktemp -d)
+mvn -B -ntp -Dgpg.bestPractices=true -Dgpg.keyname="${SIGNING_FINGERPRINT:?}" \
+  -Prelease-files,sign -pl "$releaseModules" -am clean verify
+python3 scripts/check-release.py > "$work/signed-inputs"
+diff -u docs/alpha/SHA256SUMS "$work/signed-inputs"
+while read -r sum file; do
+  case "$file" in
+    pom.xml) sig=target/eventguard-parent-0.1.0-alpha.pom.asc ;;
+    */pom.xml) module=${file%/pom.xml}; sig="$module/target/$module-0.1.0-alpha.pom.asc" ;;
+    *) sig="$file.asc" ;;
+  esac
+  gpg --status-fd 1 --verify "$sig" "$file" > "$work/status"
+  grep -Fq "[GNUPG:] VALIDSIG $SIGNING_FINGERPRINT " "$work/status"
+done < docs/alpha/SHA256SUMS
+```
+
+Require five matching POM and twelve jar signatures, valid non-revoked keys and exact unsigned bytes. Investigate any missing signature or warning. After separate tag approval create a signed annotated tag with `git tag -s -u "$SIGNING_FINGERPRINT" -m 'EventGuard 0.1.0-alpha' v0.1.0-alpha "$APPROVED_SHA"`. Run `git verify-tag v0.1.0-alpha` and confirm `git rev-parse 'v0.1.0-alpha^{}'` equals the approved SHA. Publishing the tag requires explicit push authority. Do not reuse a published version.
+
+### 5. Stage only after separate upload authorization
+
+1. Generate an [expiring Portal user token](https://central.sonatype.org/publish/generate-portal-token/) under the verified account. Keep its username and password in a secret manager. Supply them only via a private, temporary Maven settings file outside the repository with server ID **central** and mode 0600. Set CENTRAL_SETTINGS to the path only. Keep it out of caches and reports. Never use Maven debug logging.
+2. Review the effective [Central plugin](https://central.sonatype.org/publish/publish-portal-maven/) configuration, module selection, namespace and **autoPublish=false**. The following command uploads externally and signs again. It is for the authorized operator only.
+
+```bash
+mvn -B -ntp -s "${CENTRAL_SETTINGS:?}" -Dgpg.bestPractices=true \
+  -Dgpg.keyname="${SIGNING_FINGERPRINT:?}" -Prelease-files,sign,central-staging \
+  -pl "$releaseModules" -am clean deploy
+```
+
+3. Record the deployment ID. Wait for VALIDATED in the Portal. Confirm only the parent and four intended library coordinates are staged. Use [manual deployment testing](https://central.sonatype.org/publish/publish-portal-api/#manually-testing-a-deployment-bundle) to retrieve staged files into a new cache. Compare all 17 unsigned files against SHA256SUMS and reverify the staged signatures against the approved fingerprint. Transfer only reviewed artifacts to the isolated worker and rerun the independent consumer offline without credentials or local reactor installs. Drop the deployment on any discrepancy. Remove temporary settings and revoke the token after the session.
+
+### 6. Publish only after final human approval
+
+Review the exact deployment ID, tag, hosted run, risk decisions, checksums, signatures and staged consumer results. An authorized maintainer selects **Publish** for that deployment in the Portal. After release, retrieve all artifacts from Maven Central into a fresh cache, verify checksums and signatures and run both controls again. Release the approved Git tag and [public notes](alpha/notes.md) only with permission. Link the [quick start](alpha/quick-start.md) and [feedback form](alpha/feedback.md). Preserve approvals and exception review dates privately.

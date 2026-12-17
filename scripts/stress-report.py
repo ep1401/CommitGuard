@@ -25,6 +25,8 @@ def evidence(r, i):
     record = first.get("record", "").split("/")
     verdict = "INVARIANT_VIOLATION" if unsafe else "PASSED"
     return {
+        "experiment": e["experiment"] == "AFTER_COMMIT" and e["secondDelivery"] is None
+                      and r["fault"] == "SIGKILL_AFTER_DATABASE_COMMIT",
         "observer": r["observation"] == ("SPRING" if i % 2 == 0 else "EXPLICIT"),
         "checkpoint": len(record) == 4 and record[:3] == [r["scenario"], "0", "0"]
                       and bool(record[3]) and bool(first.get("instance")) and bool(first.get("attempt")),
@@ -38,7 +40,8 @@ def evidence(r, i):
         "state": e.get("beforeKill") == e.get("afterKill") == {"awards": 1, "total": 7}
                  and e.get("actual") == ({"awards": 2, "total": 14} if unsafe else {"awards": 1, "total": 7}),
         "oracle": r["result"] == e["result"] == verdict and e["checks"] == {"single award": not unsafe},
-        "cleanup": "COMPLETE" in r["timeline"] and e["cleanupFailure"] is None,
+        "cleanup": r["timeline"] == e["timeline"] and bool(r["timeline"].get("COMPLETE"))
+                   and bool(r["timeline"].get("CLEANING")) and e["cleanupFailure"] is None,
     }
 
 reports = [json.loads(p.read_text()) for p in sorted((root / "integration-tests/target/eventguard").glob("*.json"))]
@@ -47,6 +50,19 @@ if len(by_mode) != len(reports) or len(set(r["scenario"] for r in reports)) != l
     raise SystemExit("Repeated trial name or scenario ID")
 if set(by_mode) - {expected(i) for i in range(200)}:
     raise SystemExit("Unexpected scenarios in stress run")
+
+# Record keys repeat on replay, but must be fresh for each trial. Both
+# deliveries must use fresh containers and attempts across the entire matrix.
+def identities(r):
+    for stage in ("checkpoint", "replay"):
+        hit = r["evidence"].get(stage) or {}
+        for field in ("instance", "attempt"):
+            if hit.get(field):
+                yield field, hit[field]
+        if stage == "checkpoint" and hit.get("record"):
+            yield "key", hit["record"].split("/")[-1]
+
+counts = Counter(identity for r in reports for identity in identities(r))
 print("sha256", revision)
 rows = []
 for i in range(200):
@@ -56,11 +72,12 @@ for i in range(200):
         rows.append([mode, "", "MISSING", "", "", "missing"])
         continue
     checks = evidence(r, i)
+    checks["isolation"] = all(counts[identity] == 1 for identity in identities(r))
     e = r["evidence"]
     rows.append([mode, r["scenario"], r["result"], e["elapsedMillis"], e["recoveryMillis"],
                  ",".join(k for k, v in checks.items() if not v)])
 with (root / "trials.csv").open("w", newline="") as f:
-    writer = csv.writer(f)
+    writer = csv.writer(f, lineterminator="\n")
     writer.writerow(["mode", "scenario", "result", "elapsed_ms", "recovery_ms", "invalid_evidence"])
     writer.writerows(rows)
 for offset, label in enumerate(["automatic", "explicit"]):

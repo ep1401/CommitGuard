@@ -1,5 +1,7 @@
 # Dependency review
 
+See the [candidate security review](alpha/security.md) for the current SBOM, image and build-tool findings. The following measurements cover Phase 4.
+
 The four library modules use the Boot 4.1.3 parent, Java 21 and JUnit Jupiter 5.14.5. Other relevant pins are in the [matrix](compatibility.md). The core and hook have no runtime dependencies. The JUnit driver and Spring adapter include Kafka client compression libraries.
 
 On December 15, 2026 local time, the first OSV Maven batch query returned six matches among 44 distinct public non-test coordinates. Verified fixed ranges prompted two runtime overrides in the parent and direct runtime declarations in the two consuming modules.
@@ -13,12 +15,13 @@ The second 44-coordinate OSV response contained no matches. This is a point-in-t
 
 The license plugin generated THIRD-PARTY.txt inventories with no missing-license failure. Metadata included Apache 2.0, MIT, BSD and Eclipse terms and dual-license declarations such as JNA. Review all notices and redistribution obligations before distribution. Dependencies are resolved separately in normal library jars. Example Boot jars include dependencies and are excluded from publishing.
 
-## Repeat
+## Repeat with the Phase 5.1 plugins
 
 ```sh
 mvn -pl eventguard-core,eventguard-hook,eventguard-junit,eventguard-spring -am package \
-  org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree -DoutputType=json -DoutputFile=target/dependencies.json \
-  org.codehaus.mojo:license-maven-plugin:2.5.0:add-third-party -Dlicense.excludedScopes=test -Dlicense.failOnMissing=true
+  org.apache.maven.plugins:maven-dependency-plugin:3.11.0:tree -DoutputType=json -DoutputFile=target/dependencies.json \
+  org.codehaus.mojo:license-maven-plugin:2.10.1:add-third-party -Dlicense.excludedScopes=test -Dlicense.failOnMissing=true
+mkdir -p target
 python3 scripts/dependency-review.py > target/osv-query.json
 curl -fsS -H 'Content-Type: application/json' --data-binary @target/osv-query.json \
   https://api.osv.dev/v1/querybatch -o target/osv-results.json

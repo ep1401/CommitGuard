@@ -1,0 +1,21 @@
+Module,Linked version,Checksum matching upstream go.sum,Go advisory IDs
+github.com/caarlos0/env/v11,v11.3.1,h1:cArPWC15hWmEt+gWk7YBi7lEXTXCvpaSdCiZE2X5mCA=,
+github.com/containerd/errdefs,v1.0.0,h1:tg5yIfIlQIrxYtu9ajqY42W3lpS19XqdxRQeEwYG8PI=,
+github.com/containerd/errdefs/pkg,v0.3.0,h1:9IKJ06FvyNlexW690DXuQNx2KA2cUJXx151Xdx3ZPPE=,
+github.com/distribution/reference,v0.6.0,h1:0IXCQ5g4/QMHHkarYzh5l+u8T3t73zM5QvfrDyIgxBk=,
+github.com/docker/docker,v28.3.3+incompatible,h1:Dypm25kh4rmk49v1eiVbsAtpAsYURjYkaKubwuBdxEI=,GO-2026-4883 GO-2026-4887 GO-2026-5617 GO-2026-5668 GO-2026-5746 GO-2026-7067
+github.com/docker/go-connections,v0.5.0,h1:USnMq7hx7gwdVZq1L49hLXaFtUdTADjXGp+uj1Br63c=,
+github.com/docker/go-units,v0.5.0,h1:69rxXcBk27SvSaaxTtLh/8llcHD8vYHT7WSdRZ/jvr4=,
+github.com/felixge/httpsnoop,v1.0.4,h1:NFTV2Zj1bL4mc9sqWACXbQFVBBg2W3GPvqp8/ESS2Wg=,
+github.com/go-logr/logr,v1.4.2,h1:6pFjapn8bFcIbiKo3XT4j/BhANplGihG6tvd+8rYgrY=,
+github.com/go-logr/stdr,v1.2.2,h1:hSWxHoqTgW2S2qGc0LTAI563KZ5YKYRhT3MFKZMbjag=,
+github.com/gogo/protobuf,v1.3.2,h1:Ov1cvc58UF3b5XjBnZv7+opcTcQFZebYjWzi34vdm4Q=,
+github.com/moby/docker-image-spec,v1.3.1,h1:jMKff3w6PgbfSa69GfNg+zN/XLhfXJGnEx3Nl2EsFP0=,
+github.com/opencontainers/go-digest,v1.0.0,h1:apOUWs51W5PlhuyGyz9FCeeBIOUDA/6nW8Oi/yOhh5U=,
+github.com/opencontainers/image-spec,v1.1.0,h1:8SG7/vwALn54lVB/0yZ/MMwhFrPYtpEHQb2IpWsCzug=,
+github.com/pkg/errors,v0.9.1,h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=,
+go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp,v0.53.0,h1:4K4tsIXefpVJtvA/8srF4V4y0akAoPHkIslgAkjixJA=,
+go.opentelemetry.io/otel,v1.28.0,h1:/SqNcYk+idO0CxKEUOtKQClMK/MimZihKYMruSMViUo=,GO-2026-6975
+go.opentelemetry.io/otel/metric,v1.28.0,h1:f0HGvSl1KRAU1DLgLGFjrwVyismPlnuU6JD6bOeuA5Q=,
+go.opentelemetry.io/otel/trace,v1.28.0,h1:GhQ9cUuQGmNDd5BTCP2dAvv75RdMxEfTmYejp+lkx9g=,
+stdlib,go1.23.12,compiler runtime,GO-2025-4006 GO-2025-4007 GO-2025-4008 GO-2025-4009 GO-2025-4010 GO-2025-4011 GO-2025-4012 GO-2025-4013 GO-2025-4014 GO-2025-4015 GO-2025-4155 GO-2025-4175 GO-2026-4337 GO-2026-4340 GO-2026-4341 GO-2026-4342 GO-2026-4601 GO-2026-4602 GO-2026-4603 GO-2026-4864 GO-2026-4865 GO-2026-4869 GO-2026-4870 GO-2026-4918 GO-2026-4946 GO-2026-4947 GO-2026-4970 GO-2026-4971 GO-2026-4976 GO-2026-4977 GO-2026-4980 GO-2026-4981 GO-2026-4982 GO-2026-4986 GO-2026-5026 GO-2026-5037 GO-2026-5038 GO-2026-5039 GO-2026-5856 GO-2026-5972 GO-2026-6088 GO-2026-6089 GO-2026-6090 GO-2026-6091 GO-2026-6218 GO-2026-6599 GO-2026-6600 GO-2026-6603 GO-2026-6605 GO-2026-6607 GO-2026-6608 GO-2026-6609 GO-2026-6610 GO-2026-6611 GO-2026-6612 GO-2026-6613 GO-2026-6617 GO-2026-6809 GO-2026-6859 GO-2026-7037 GO-2026-7039 GO-2026-7049 GO-2026-7051 GO-2026-7052
