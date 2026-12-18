@@ -2,15 +2,24 @@
 
 Start from the reviewed checkout root. Use Java 21, Maven 3.9, jq and a fresh Linux ARM64 VM with a dedicated local Docker daemon. Use trusted code and synthetic data only. Read the [worker requirements](isolation.md) first. The example builds from source without requiring a public release.
 
+Use Docker Buildx with a containerd-backed image store, curl, shasum, OpenSSL and jq. Review the [local Kafka build](../../packaging/kafka/README.md). Never push the derivative.
+
 1. During trusted provisioning, preload the pinned images and Maven cache. Use Bash and keep this shell open.
 
 ```bash
 set -eu
 work=$(mktemp -d)
+scripts/release-tools.sh "$work/tools"
+source "$work/tools/env"
+scripts/build-kafka.sh "$work/kafka.tar"
+docker load -i "$work/kafka.tar"
 repo="$work/m2"
 mkdir "$work/receipts"
 cp -R validation/consumer/src validation/consumer/pom.xml "$work/receipts/"
-while read -r name image; do docker pull "$image" </dev/null; done < docs/alpha/images.txt
+while read -r name image; do
+  if [ "$name" != kafka ]; then docker pull "$image" </dev/null; fi
+  docker image inspect "$image" --format '{{.Id}}' </dev/null
+done < docs/alpha/images.txt
 mvn -B -ntp -Dmaven.repo.local="$repo" -Prelease-files \
   -pl eventguard-core,eventguard-hook,eventguard-junit,eventguard-spring -am clean install
 (cd "$work/receipts" && mvn -B -ntp -Dmaven.repo.local="$repo" -DskipTests clean verify)

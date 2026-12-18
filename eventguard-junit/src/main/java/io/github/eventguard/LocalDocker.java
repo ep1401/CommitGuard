@@ -10,11 +10,30 @@ import java.util.Collections;
 import java.util.List;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.Network;
+import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.TestcontainersConfiguration;
 
 /** Restrict managed trials to a local daemon and host-side loopback ports. */
 final class LocalDocker {
     private LocalDocker() {}
+
+    static KafkaContainer kafka() {
+        String image = "eventguard-local/kafka@sha256:eaeefa940048d4d7c12cfcf8663a6b172b84b4381d9eb19bda0bf43642fdfcbb";
+        var docker = DockerClientFactory.instance().client();
+        try {
+            docker.inspectImageCmd(image).exec();
+        } catch (com.github.dockerjava.api.exception.NotFoundException missing) {
+            throw new IllegalStateException("Build and load the pinned Kafka image with scripts/build-kafka.sh", missing);
+        }
+        return new KafkaContainer(DockerImageName.parse(image).asCompatibleSubstituteFor("apache/kafka"))
+                .withCreateContainerCmdModifier(cmd -> {
+                    if (!image.equals(cmd.getImage())) {
+                        throw new IllegalStateException("Unexpected Kafka image substitution");
+                    }
+                    loopback(cmd);
+                });
+    }
 
     static void check() {
         String configured = System.getenv("DOCKER_HOST");

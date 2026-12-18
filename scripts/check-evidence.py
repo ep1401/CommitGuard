@@ -17,6 +17,9 @@ def check(expected, label):
 
 
 check(True, "original reports")
+images = dict(line.split() for line in (root / "docs/alpha/images.txt").read_text().splitlines())
+if any(report.get("kafkaImage") != images["kafka"] for report in reports):
+    raise SystemExit("Unexpected Kafka image in scenario evidence")
 trial = next(r for r in reports if r["mode"] == "AUTO")
 evidence = trial["evidence"]
 mutations = [

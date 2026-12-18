@@ -1,29 +1,161 @@
-name: Verify
-on: [push, pull_request]
+name: Offline alpha verification
+on:
+  push:
+  pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    env:
+      REV: ${{ github.sha }}
+      MODULES: eventguard-core,eventguard-hook,eventguard-junit,eventguard-spring
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: '21'
-          overwrite-settings: false
       - name: Check whitespace
         run: |
           if git grep -nE $'[[:blank:]]+$|^ *\t' -- '*.java' '*.xml' '*.properties'; then
             exit 1
           fi
-      - run: docker version
-      - run: mvn -B -ntp clean verify
-      - name: Require all sixteen scenario outcomes and crash evidence
-        run: python3 scripts/check-evidence.py
+      - name: Verify checkout and preload public build inputs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REV"
+          test "$(uname -m)" = aarch64
+          echo "Testing candidate $REV"
+          python3 scripts/freeze.py "$RUNNER_TEMP/reactor"
+          cmp "$RUNNER_TEMP/reactor/manifest.json" docs/alpha/manifest.json
+          if ! command -v nft; then sudo apt-get update -qq && sudo apt-get install -y nftables; fi
+          scripts/release-tools.sh "$RUNNER_TEMP/tools"
+          source "$RUNNER_TEMP/tools/env"
+          mvn -v
+          cp -R validation/consumer "$RUNNER_TEMP/receipts"
+          function provision {
+            mvn -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/m2" "$@" > "$RUNNER_TEMP/provision.log" 2>&1 || { tail -50 "$RUNNER_TEMP/provision.log"; return 1; }
+          }
+          provision -DskipTests clean verify
+          provision -DskipTests -Prelease-files -pl "$MODULES" -am clean install
+          (cd "$RUNNER_TEMP/receipts" && provision -DskipTests clean verify)
+          provision -Dtest=LocalDockerTest -Dsurefire.failIfNoSpecifiedTests=false -pl eventguard-junit -am test
+      - name: Prepare a private daemon with only the four pinned images
+        run: |
+          set -euo pipefail
+          scripts/build-kafka.sh "$RUNNER_TEMP/kafka.tar"
+          cat > "$RUNNER_TEMP/daemon.sh" <<'SCRIPT'
+          set -euo pipefail
+          export DOCKER_HOST=unix:///run/eg-docker.sock
+          start_daemon() {
+            dockerd --config-file=/run/eg-config.json --host="$DOCKER_HOST" --data-root=/var/lib/eg-docker --exec-root=/run/eg-docker --pidfile=/run/eg-docker.pid "$@" >/run/eg-daemon.log 2>&1 &
+            pid=$!
+            trap 'kill -TERM "$pid" 2>/dev/null || true; wait "$pid" || true' EXIT
+            for i in {1..60}; do
+              if docker info >/dev/null 2>&1; then return; fi
+              sleep 1
+            done
+            tail -30 /run/eg-daemon.log
+            exit 1
+          }
+          SCRIPT
+          sudo bash -s "$RUNNER_TEMP" <<'ROOT'
+          source "$1/daemon.sh"
+          echo '{"features":{"containerd-snapshotter":true}}' >/run/eg-config.json
+          start_daemon --bridge=none --iptables=false --ip6tables=false
+          while read -r name image; do
+            if [[ "$name" = kafka ]]; then
+              docker load -i "$1/kafka.tar"
+              docker image inspect "$image" --format '{{.Id}} {{.Config.User}}'
+            else
+              docker pull "$image" </dev/null
+            fi
+          done < docs/alpha/images.txt
+          ROOT
+      - name: Run offline with no external network interface
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/tools/env"
+          cat > "$RUNNER_TEMP/tests.sh" <<'SCRIPT'
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REV"
+          test -z "$(ip route show default)"
+          test -z "$(ip -6 route show default)"
+          test -z "$(docker ps -aq)"
+          while read -r name image; do
+            docker image inspect "$image" --format '{{.Architecture}} {{.Id}}' </dev/null
+          done < docs/alpha/images.txt
+          source "$RUNNER_TEMP/tools/env"
+          mvn -v
+          cache="$RUNNER_TEMP/m2"
+          function offline {
+            mvn -o -B -ntp -Dmaven.repo.local="$cache" "$@"
+          }
+          function idle {
+            for i in {1..60}; do
+              if [ -z "$(docker ps -aq)" ]; then break; fi
+              sleep 1
+            done
+            docker info >/dev/null
+            test -z "$(docker ps -aq)"
+            test -z "$(docker network ls -q --filter type=custom)"
+            test -z "$(docker volume ls -q)"
+          }
+          offline clean verify
+          python3 scripts/check-evidence.py
+          idle
+          python3 validation/check-cleanup.py "$cache"
+          idle
+          offline -Prelease-files -pl "$MODULES" -am clean install
+          python3 scripts/check-release.py > "$RUNNER_TEMP/first"
+          (cd "$RUNNER_TEMP/receipts" && offline clean verify)
+          idle
+          (cd "$RUNNER_TEMP/reactor" && offline -Prelease-files -pl "$MODULES" -am clean verify)
+          (cd "$RUNNER_TEMP/reactor" && python3 "$GITHUB_WORKSPACE/scripts/check-release.py") > "$RUNNER_TEMP/second"
+          diff -u "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
+          cat "$RUNNER_TEMP/first"
+          diff -u docs/alpha/SHA256SUMS "$RUNNER_TEMP/first"
+          test "$(git rev-parse HEAD)" = "$REV"
+          git diff --exit-code --quiet
+          SCRIPT
+          sudo unshare --net bash -s "$RUNNER_TEMP" "$USER" "$HOME" "$JAVA_HOME" "$PATH" "$MODULES" "$REV" <<'ROOT'
+          source "$1/daemon.sh"
+          ip link set lo up
+          # Send only the TEST-NET-1 probe to the forward hook. No external link or default route.
+          ip link add eg-sink type dummy
+          ip link set eg-sink up
+          ip route add 192.0.2.1/32 dev eg-sink
+          nft -f - <<'RULES'
+          table inet eventguard {
+            chain output {
+              type filter hook output priority -10; policy drop;
+              oifname { "lo", "docker0" } accept
+              oifname "br-*" accept
+              counter reject
+            }
+            chain input {
+              type filter hook input priority -10; policy drop;
+              iifname "lo" accept
+              iifname "br-*" ip daddr != 127.0.0.0/8 tcp dport 32768-60999 accept
+              ct state established,related accept
+              counter drop
+            }
+            chain forward {
+              type filter hook forward priority -10; policy drop;
+              iifname "br-*" oifname "br-*" accept
+              counter drop
+            }
+          }
+          RULES
+          start_daemon
+          ip -brief address
+          nft list table inet eventguard
+          sudo -u "$2" env -i HOME="$3" JAVA_HOME="$4" PATH="$5" MODULES="$6" REV="$7" RUNNER_TEMP="$1" GITHUB_WORKSPACE="$PWD" DOCKER_HOST="$DOCKER_HOST" TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/run/eg-docker.sock LANG=C.UTF-8 bash "$1/tests.sh"
+          nft list table inet eventguard
+          nft list chain inet eventguard forward | grep -E 'counter packets [1-9][0-9]* bytes [0-9]+ drop'
+          ROOT
       - name: Summarize synthetic trials without uploading raw JVM properties or logs
         run: |
           jq -s 'map({mode, result, elapsedMillis: .evidence.elapsedMillis})' integration-tests/target/eventguard/*.json > "$RUNNER_TEMP/trials.json"

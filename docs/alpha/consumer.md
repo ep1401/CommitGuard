@@ -6,7 +6,11 @@ The [receipts project](../../validation/consumer) was built in a separate direct
 
 Follow the [installation sequence](../../README.md#install-and-try-both-controls). The consumer uses a dedicated test executable with a runtime Spring adapter, test-scoped driver and Jupiter. Its parent can override dependencies, so it pins JUnit and compression libraries explicitly. Failsafe runs after Boot repackaging. The test profile maps topic and group to the trial UUID. A nullable unique key allows a deliberately unsafe control.
 
-## Final candidate
+## Patched candidate
+
+With the pinned toolchain, fresh local installation took 30.749 s. Offline verification of the separate project took 33.184 s. Both tests passed. The protected case recorded one receipt totaling 25 and the unsafe case recorded two totaling 50 with INVARIANT_VIOLATION. Both reports named the notice-bearing derivative in [images.txt](images.txt).
+
+## Prior unpatched candidate
 
 A clean installation took 33.256 s. The copied consumer passed in 40.511 s on Desktop and 38.578 s on the offline Linux worker with the installed artifacts and Maven cache transferred. The Desktop reports show 15,190 ms protected (one receipt totaling 25) and 14,635 ms unsafe (two totaling 50). Both recorded exit 137 and recovered offset one. Linux measured 15,757 ms protected and 14,961 ms unsafe with identical outcomes. These are single observations. See the [offline installation instructions](../../README.md#install-and-try-both-controls) and [worker policy](isolation.md).
 

@@ -18,17 +18,24 @@ Run EventGuard in a dedicated JVM before any other Testcontainers use. Copy [tes
 
 ## Install and try both controls
 
-Use Java 21, Maven 3.9, Python 3 and jq. Preload the [four image digests](docs/alpha/images.txt) and public Maven dependencies during trusted setup. The commands below install the local libraries into a fresh cache and prepare the external receipts consumer without running scenarios. No published EventGuard artifacts are needed.
+Use Java 21, Maven 3.9, Python 3 and jq. Preload the [four image digests](docs/alpha/images.txt) and public Maven dependencies during trusted setup. Use Bash and a containerd-backed Docker image store. Review the [local Kafka build](packaging/kafka/README.md) before provisioning. The commands below install the local libraries into a fresh cache and prepare the external receipts consumer without running scenarios. No published EventGuard artifacts are needed.
 
 ```sh
 set -e
 work=$(mktemp -d)
+scripts/release-tools.sh "$work/tools"
+source "$work/tools/env"
+scripts/build-kafka.sh "$work/kafka.tar"
+docker load -i "$work/kafka.tar"
 mkdir "$work/receipts"
 cp -R validation/consumer/src validation/consumer/pom.xml "$work/receipts/"
 mvn -B -ntp -Dmaven.repo.local="$work/m2" -Prelease-files \
   -pl eventguard-core,eventguard-hook,eventguard-junit,eventguard-spring -am clean install
 (cd "$work/receipts" && mvn -B -ntp -Dmaven.repo.local="$work/m2" -DskipTests clean verify)
-while read -r name image; do docker pull "$image" </dev/null; done < docs/alpha/images.txt
+while read -r name image; do
+  if [ "$name" != kafka ]; then docker pull "$image" </dev/null; fi
+  docker image inspect "$image" --format '{{.Id}}' </dev/null
+done < docs/alpha/images.txt
 ```
 
 Apply the worker network restrictions before the crash tests. Keep the same shell and local Maven cache.
@@ -68,10 +75,10 @@ The [manual rewards driver](integration-tests/src/test/java/io/github/eventguard
 |Dedicated launcher, unsafe variant, properties and packaging|Shared 94 + 22 Java lines, 9 settings and 34-line POM|Same package, uses explicit branch|
 |Database preparation and oracle|Shared 42-line Points fixture|Same|
 |Build and runner|Shared 340-line reactor POM and 63-line integration POM|Same|
-|Scenario orchestration|4-line automatic call inside 179-line CrashIT covering 13 tests, including imports, descriptors and registration|132-line ManualIT for one protected trial, including lifecycle, checks and teardown|
+|Scenario orchestration|4-line automatic call inside 179-line CrashIT covering 13 tests, including imports, descriptors and registration|130-line ManualIT for one protected trial, including lifecycle, checks and teardown|
 |Protocol support|Supplied by libraries|Reuses 146-line Barrier, 76-line Broker and 65-line Checkpoint helpers from this project|
 
-Both trials use the same Docker host restrictions and two Ryuk settings. The manual driver also uses shared data types and the 76-line local Docker guard and 43-line reaper policy. These files cover overlapping work and different numbers of cases. A from-scratch manual implementation was not measured. The standalone consumer totals 221 lines including application, configuration, tests and Maven setup. The [external service comparison](docs/external-validation.md) records a different JPA integration. EventGuard packages targeted evidence checks on top of Testcontainers. Broader fault platforms address other experiments. See [competitive review](docs/competitive-analysis.md).
+Both trials use the same Docker host restrictions and two Ryuk settings. The manual driver also uses shared data types and the 95-line local Docker guard and 43-line reaper policy. These files cover overlapping work and different numbers of cases. A from-scratch manual implementation was not measured. The standalone consumer totals 221 lines including application, configuration, tests and Maven setup. The [external service comparison](docs/external-validation.md) records a different JPA integration. EventGuard packages targeted evidence checks on top of Testcontainers. Broader fault platforms address other experiments. See [competitive review](docs/competitive-analysis.md).
 
 ## Measurements
 

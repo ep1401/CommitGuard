@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Timeout;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
@@ -32,8 +31,7 @@ class ManualIT {
              var db = new PostgreSQLContainer("postgres@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428").withPassword(UUID.randomUUID().toString())
                      .withCreateContainerCmdModifier(LocalDocker::loopback)
                      .withNetwork(network).withNetworkAliases("db");
-             var kafka = new KafkaContainer("apache/kafka@sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f")
-                     .withCreateContainerCmdModifier(LocalDocker::loopback)
+             var kafka = LocalDocker.kafka()
                      .withNetwork(network).withNetworkAliases("broker").withListener("broker:19092")) {
             db.start();
             kafka.start();
