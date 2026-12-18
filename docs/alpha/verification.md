@@ -1,6 +1,13 @@
 # 0.1.0-alpha | Final unsigned candidate
 
-16 December 2026 local time. **GO for isolated Linux evaluation. NO-GO for public distribution** until the [release gates](../release.md) have owners and approvals.
+## Patched candidate · 17 December 2026
+
+The [frozen inputs](manifest.json) include the patched image recipe, license, pins, toolchain bootstrap and reactor. Manifest SHA-256 is `f7d13d57fca6f9d98dccf8ff603cebf3627b979b664abd1755465c579a256fc6`. The local full suite passed 82 tests in 3m05s with 16 reports accepted and eight corruptions rejected. The initial local attempt timed out in the inventory case during an interruption. The complete rerun used unchanged limits. A malformed Maven checksum string blocked the first bootstrap attempt before extraction. The corrected pinned checksum passed. Two fresh local image builds, the [focused scan](security.md), new [SBOM](bom.json) and [artifact baseline](SHA256SUMS) supersede their predecessors. Hosted results must be checked on the exact candidate in GitHub Actions.
+
+## Earlier unpatched baseline · 16 December 2026
+
+The following measurements refer to 40e4335 and its earlier inputs. See the [historical release record](https://github.com/ep1401/CommitGuard/tree/40e4335145c3b687ef26cc062bb753caebdce234/docs/alpha) for those files.
+ **GO for isolated Linux evaluation. NO-GO for public distribution** until the [release gates](../release.md) have owners and approvals.
 
 The [reactor manifest](manifest.json) SHA-256 is `f9be33dc723392c06d772810b7f06ddd1ced88754f74cf957b54730c62d2f8ae`. It covers the license, reactor POMs, Java and module resources. The separate consumer, supplemental probe, scripts, workflows and docs are outside this hash. This is a local working tree based on a9ff43a. Neither the previous hosted workflow nor Phase 4 stress benchmarks qualify this revision.
 

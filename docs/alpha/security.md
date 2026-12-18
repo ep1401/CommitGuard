@@ -6,25 +6,25 @@ See the [prioritized decisions and Brotli reachability review](decision-summary.
 
 ## Decision register
 
-[All 111 prior residual CVEs](maintainer-decisions.csv) have a severity, exposure, mitigation, remaining risk and proposed review trigger. **25 applied only to the removed SSH image. 86 remain pending.** No waiver is necessary for a component absent at runtime. Reopen removed rows if it returns. A CVE shared with another image remains under review.
+[All 113 tracked CVEs](maintainer-decisions.csv) have a severity, exposure, mitigation, remaining risk and proposed review trigger. **25 were SSH-only. One was remediated. 87 remain pending.** No waiver is necessary for a component absent at runtime. Reopen removed rows if it returns. A CVE shared with another image remains under review.
 
 |Pending severity|Count|Proposed review deadline|
 |---|---:|---|
-|Critical|1|2027-01-15|
-|High|25|2027-01-15|
+|Critical|0|Reopen on regression|
+|High|26|2027-01-15|
 |Go advisory without scanner rating|1|2027-01-15|
-|Medium|53|2027-03-16|
+|Medium|54|2027-03-16|
 |Low|6|2027-03-16|
 
 Require a recorded owner, scope, evidence, decision and expiry before distribution. These dates are proposed reassessment limits, never permission to publish with pending decisions. Group only identical mitigations and list the covered rows. Reassess immediately on changed images, platform, workload, network, credible new exposure or a broken control. Do not accept untrusted access to destructive operations or production routes.
 
-The most serious remaining issue is Kafka image Brotli CVE-2026-111497, version 1.2.0-r1, scanner fix 1.2.1-r0. An out-of-bounds decoder write could have severe impact. Only trusted uncompressed string records were used. No direct Brotli input was identified and indirect native reachability remains uncertain. Require explicit review of this exposure. Broker Snappy and LZ4 copies also differ from patched Maven client dependencies.
+The [local Kafka derivative](../../packaging/kafka/README.md) fixes the critical Brotli issue. On the prior Trivy database, 59 Kafka package findings fell to 58. On the refreshed 17 December 19:10 UTC database, 65 fell to 64. Both comparisons removed only CVE-2026-111497. The refreshed base and derivative both added six BusyBox package matches across two CVEs. Limit startup scripts, configuration and inbound broker data to reviewed synthetic inputs.
 
 ## Measured container inventory
 
-The [four pinned images](images.txt) cover Temurin 21-jre-noble, Kafka 4.4.0, PostgreSQL 17.12-alpine and Ryuk 0.14.0 for Linux ARM64. Compare actual platform image IDs and index digests on every new runner. The [current package matrix](container-findings.csv) includes versions, scanner fixes, conditional dispositions and references. The [earlier comparison](container-remediation.csv) includes the superseded SSH image and predates binary inspection.
+The [four pinned images](images.txt) cover Temurin 21-jre-noble, local Kafka 4.4.0 with brotli-libs 1.2.1-r0, PostgreSQL 17.12-alpine and Ryuk 0.14.0 for Linux ARM64. Compare actual platform image IDs and index digests on every new runner. The [current package matrix](container-findings.csv) includes versions, scanner fixes, conditional dispositions and references. The [earlier comparison](container-remediation.csv) includes the superseded SSH image and predates binary inspection.
 
-Trivy 0.77.0 repeated the four image scans and an unpacked reaper rootfs scan against the 2026-12-16 19:08 UTC database. Package, installed version, advisory, severity and reported fix sets matched the previous snapshot. The packed image alone yielded no inventory. Binary govulncheck v1.11.0 with database 2026-12-16 21:59 UTC reproduced the Ryuk and gosu advisory sets, including two additional CVEs. These runs cover 262 package entries (65 Temurin, 59 Kafka, 66 PostgreSQL and 72 Ryuk), including 3 critical, 82 high, 139 medium, 36 low and two unrated. Across 138 distinct CVEs, 86 require review, 19 have verified controls and 33 do not apply to the measured execution model. No zero-CVE assertion follows.
+Trivy 0.77.0 used the 16 December database for unchanged images and the 17 December database for Kafka. Only the affected image pair was rescanned for this revision. The packed image alone yielded no inventory. Binary govulncheck v1.11.0 with database 2026-12-16 21:59 UTC reproduced the Ryuk and gosu advisory sets, including two additional CVEs. These runs cover 267 package entries (65 Temurin, 64 Kafka, 66 PostgreSQL and 72 Ryuk), including 2 critical, 85 high, 142 medium, 36 low and two unrated. Across 139 distinct CVEs, 87 require review, 19 have verified controls and 33 do not apply to the measured execution model. No zero-CVE assertion follows.
 
 * OpenSSH CVE-2026-123158 is out of this runtime. The original host-port tunnel, helper reference and activation were removed. Both drivers passed without SSH. The isolated guest was provisioned with just the four candidate images.
 * [Go query parsing CVE-2025-61726](https://pkg.go.dev/vuln/GO-2026-4341) is still present in Ryuk's Go 1.23.12. Fixed lines include 1.24.12 and 1.25.6. Filter parsing remains reachable from the trusted controller. On the measured Linux profile, incoming traffic is restricted, the application failed both connection probes and resource limits were verified. A bounded line alone would not limit cumulative requests. The mitigation expires outside that boundary, including on Desktop. Do not disable cleanup.
@@ -53,13 +53,13 @@ The driver supplies managed aliases, fresh credentials, topic, group and per-inc
 
 Use the [dependency commands](../dependencies.md) and [release procedure](../release.md). For plugin review use a disposable credential-free runner. Inspect Maven debug class realm inclusion lines for the reactor, consumer and the selected release commands. Use gpg.skip=true and stop at install or effective-pom. Extract only plugin coordinates and included artifact versions. Never capture debug output while using signing material or tokens. Compare the sorted results to [plugin-classpaths.csv](plugin-classpaths.csv) and submit only public names and versions to [OSV querybatch](https://google.github.io/osv.dev/post-v1-querybatch/). Require a complete response and investigate new matches.
 
-Run from the root after reviewing the pinned images. Save new results separately.
+Run from the root after following the [local image setup](quick-start.md). Save new results separately.
 
 ```sh
 set -e
 out=$(mktemp -d)
 while read -r name image; do
-  docker pull "$image" </dev/null
+  if [ "$name" != kafka ]; then docker pull "$image" </dev/null; fi
   trivy image --image-src docker --scanners vuln --format json \
     --output "$out/$name.json" "$image" </dev/null
   jq -e '(.Results | length) > 0' "$out/$name.json" || echo "Missing inventory for $name"

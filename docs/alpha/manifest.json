@@ -1,5 +1,6 @@
 {
   "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+  "docs/alpha/images.txt": "a34e69106aeac5de809a431181ff593b42b566cc5f909da94ce86d3dd354ff67",
   "eventguard-core/pom.xml": "75b422eee8d9745df30be003078a0af610d78b1b0be3ffe1f0372206ad892e1d",
   "eventguard-core/src/main/java/io/github/eventguard/Scenario.java": "a5ca5f430e38289a24dace9737098de0da5b72020fbe138c7ad073f8b19b1bfb",
   "eventguard-core/src/test/java/io/github/eventguard/ScenarioTest.java": "740884a4c493d0758aa2b5ad124245b851e5b52171eba7646460d91e8ed230e0",
@@ -10,8 +11,8 @@
   "eventguard-junit/src/main/java/io/github/eventguard/Barrier.java": "f0a019727882b6ccf20381251bc185cc861d5bc95cf8a66e934994d3d59e5586",
   "eventguard-junit/src/main/java/io/github/eventguard/Broker.java": "de921b756c45e645d12d43568cef9625c0ec66f4a7f5f529dde49311dd1cbc1f",
   "eventguard-junit/src/main/java/io/github/eventguard/DockerTrial.java": "3a96051a9412d7f6cfce6c2ae5238c4e83afb3af6ba12c67d7ea4f36a162f1bf",
-  "eventguard-junit/src/main/java/io/github/eventguard/EventGuard.java": "370fe91476ee8d28e2f9af281197b0fb9c749c487062b833ccbe49d88e245c95",
-  "eventguard-junit/src/main/java/io/github/eventguard/LocalDocker.java": "73f657b853ae85a5dfda87e2c846611a29a76126a688817bd84af1a9eaa3ec75",
+  "eventguard-junit/src/main/java/io/github/eventguard/EventGuard.java": "3dc8e1aeb950e13f727a04cc581fa272943e7c39271aca7b65f97fd925490395",
+  "eventguard-junit/src/main/java/io/github/eventguard/LocalDocker.java": "82c86ea77bde6476b68881fb276134bf8415d44e9b192366463cea6e263e9e23",
   "eventguard-junit/src/main/java/io/github/eventguard/ReaperPolicy.java": "7f4d3e67a8bca10ab0df9885b045b2379bf5d10776d735a3c8f6310deb4fc9fd",
   "eventguard-junit/src/main/java/io/github/eventguard/TestApplication.java": "8800db8add2348addff6e7fe873bcebc53dfab574723353967d08e80daf74338",
   "eventguard-junit/src/main/resources/META-INF/services/org.testcontainers.core.CreateContainerCmdModifier": "67ff4eec3946de85abb286e2442742963e109cc4925f0e0cd1c57909cf33bd60",
@@ -40,7 +41,7 @@
   "integration-tests/pom.xml": "02c901dd867f770f964b88511bd9f8294af65fdbdcbbe934a8f207417c8bbe54",
   "integration-tests/src/test/java/io/github/eventguard/CrashIT.java": "444bac224b1c3ae97942d7e15f8a45059e5a58fcd28eeb40cde7e4796c8ee724",
   "integration-tests/src/test/java/io/github/eventguard/Ledger.java": "9d92c33f47292e96ac1221857ea5e72ac737cbf04df82dd3c87ffa41389f4cb0",
-  "integration-tests/src/test/java/io/github/eventguard/ManualIT.java": "178a0fcc68e5755e70b6e72fcc43f302c443b0ca0c6be063d99fa87e987358c7",
+  "integration-tests/src/test/java/io/github/eventguard/ManualIT.java": "0b4d9b1c63f5a2827c489d795edff4e7cbfe6c9492f8c14fb9c4a91532cfd7ae",
   "integration-tests/src/test/java/io/github/eventguard/Points.java": "4a4e230d1ae9f7842562e1e570a85ff716bed9855242e884480621c1da6fceb6",
   "integration-tests/src/test/java/io/github/eventguard/ReliabilityStress.java": "022beb996be7067888ba6b66144219fe5a2072cfc7fd1c68c19163e4b1f8109d",
   "integration-tests/src/test/java/io/github/eventguard/Stock.java": "078fd56f91c8065c77d5e78f163c8b25d6dda3fba74e80740194658e33a207e0",
@@ -48,5 +49,9 @@
   "integration-tests/src/test/java/io/github/eventguard/spring/PostgresBoundaryIT.java": "f8f3e3a0f5f4392f80b0c2dcdcd6512168c7a9f2e8b602b7c936cc7693044816",
   "integration-tests/src/test/resources/logback-test.xml": "b581e8dce45d0dc4432d91d28866dbf71d6b68d26b3131e82960ca353ec66d0a",
   "integration-tests/src/test/resources/testcontainers.properties": "e40ebe713a51e28b73843de0fa9da730c756bf8a0946c6860822217604b168a6",
-  "pom.xml": "084150e5a200530e33f17ae8030cee8bd56891aaf33a2beadc64a072227928b1"
+  "packaging/kafka/Dockerfile": "5598aff7f011691627a8c7dfd61b18e7afc1bcf599844d0615849b4b0a6f99bf",
+  "packaging/kafka/LICENSE.brotli": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+  "pom.xml": "084150e5a200530e33f17ae8030cee8bd56891aaf33a2beadc64a072227928b1",
+  "scripts/build-kafka.sh": "c8d5d3e067357716ba604e4cbcf9e0572bbc58f5fc64881b5af54e1c0fb1dbd0",
+  "scripts/release-tools.sh": "16a3d2d96d32691fa7708160dad4cb27cfd5d35def36470b25b0b9853cadd87b"
 }

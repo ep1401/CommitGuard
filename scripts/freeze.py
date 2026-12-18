@@ -7,7 +7,8 @@ import xml.etree.ElementTree as ET
 
 dest = Path(sys.argv[1]).resolve()
 dest.mkdir(parents=True, exist_ok=False)
-files = [Path("pom.xml")]
+files = [Path("pom.xml"), Path("packaging/kafka/Dockerfile"), Path("packaging/kafka/LICENSE.brotli"),
+         Path("scripts/build-kafka.sh"), Path("scripts/release-tools.sh"), Path("docs/alpha/images.txt")]
 if "LICENSE" in Path("pom.xml").read_text():
     files.append(Path("LICENSE"))
 for module in ET.parse("pom.xml").findall(".//{*}modules/{*}module"):

@@ -12,7 +12,7 @@
 
 ## Reproduce the candidate
 
-Use the [offline worker contract](alpha/isolation.md), a preloaded Maven cache, JDK 21, Maven 3.9, Python 3, jq and Docker. The recorded checksums use JDK 21.0.2 and Maven 3.9.10. Javadoc can vary with JDK patch versions. Compare unsigned files between builds using identical toolchains. Build timestamps are fixed and Javadoc excludes generation timestamps.
+Use the [offline worker contract](alpha/isolation.md), a preloaded Maven cache, JDK 21, Maven 3.9, Python 3, jq and Docker. Use [release-tools.sh](../scripts/release-tools.sh) during trusted provisioning and source its env file in every build and signing shell. It verifies Eclipse Temurin 21.0.13.1+2 and Maven 3.9.10, sets the Javadoc locale, encoding and UTC timezone. Use the [quick start](alpha/quick-start.md) for local image preparation. Require all 17 checksums, including Javadoc. Build timestamps are fixed and Javadoc excludes generation timestamps.
 
 ```sh
 set -e
@@ -43,7 +43,7 @@ mvn -B -ntp -Prelease-files -pl "$releaseModules" -am clean package \
 
 ### 1. Decide release risk
 
-The architecture and restricted native Linux scope are approved. Review the [prioritized register](alpha/decision-summary.md), including the separate critical decision, the 25 high findings and the unrated reaper advisory. Resolve every remaining row. Record owner, revision, digest, evidence and expiry for any exceptions. Confirm engine patch status, helper provenance limits, licenses, notices and Javadoc warnings. Have another maintainer reproduce the consumer and compare all unsigned hashes. The earlier stress benchmark covers a different revision.
+The architecture and restricted native Linux scope are approved. Do not publish the local container image. Review the [recipe maintenance and licensing conditions](../packaging/kafka/README.md). Review the [prioritized register](alpha/decision-summary.md), including the local-only distribution constraint, the 26 high findings and the unrated reaper advisory. Resolve every remaining row. Record owner, revision, digest, evidence and expiry for any exceptions. Confirm engine patch status, helper provenance limits, licenses, notices and Javadoc warnings. Have another maintainer reproduce the consumer and compare all unsigned hashes. The earlier stress benchmark covers a different revision.
 
 ### 2. Confirm identity and reporting
 
@@ -56,7 +56,7 @@ The architecture and restricted native Linux scope are approved. Review the [pri
 1. Record the full reviewed commit from `git rev-parse HEAD` and require an empty `git status --porcelain`. Configure the **alpha-review** environment with required reviewers, restricted to main, without signing or publishing credentials. Confirm availability of the [Ubuntu ARM64 hosted runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 2. Obtain explicit push approval. Push the reviewed branch, review the PR dependency check and normal verification, then confirm the exact main SHA. A merge or squash can change it. Review the resulting tree, checksums and revision before dispatch. Never force-update main or an existing tag.
 3. On GitHub select Actions → Verify alpha candidate → Run workflow → main. Supply the full main SHA as revision and `verify-0.1.0-alpha` as confirm. Review the pending environment request. The [workflow](../.github/workflows/alpha.yml) checks the SHA before checkout and again after checkout. It cannot sign, tag or deploy.
-4. Require a successful job with no skipped checks. Preserve the run URL, head SHA, manifest match, 82 passing regression tests, 16 evidence reports, eight rejected corruptions, both external controls and same-run reproducibility for 17 artifacts. Hosted checks compare the 13 non-Javadoc hashes to the local baseline. Review all four Javadoc hashes against the exact signing toolchain before authorizing signing. The hosted functional run does not establish firewall isolation. Keep the separate [Linux isolation and cleanup evidence](alpha/isolation.md) for the reviewed inputs.
+4. Require every applicable release check to pass. Preserve the run URL, head SHA, manifest match, 82 passing regression tests, 16 evidence reports, eight rejected corruptions, both external controls and same-run reproducibility for 17 artifacts. The reusable hosted job compares every file with SHA256SUMS. Require a successful [Linux isolation and cleanup check](alpha/isolation.md) in the same job. The dependency-review job runs only for pull requests.
 
 ### 4. Authorize signing and tagging
 
